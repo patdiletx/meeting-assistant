@@ -244,3 +244,28 @@ export interface NoiseReductionStats {
   adaptationProgress: number; // 0-100% adaptation to current noise
   isAdapting: boolean; // Whether currently adapting to new noise
 }
+
+// Echo Cancellation Types (ENH-002)
+
+export interface EchoCancellationConfig {
+  enabled: boolean;
+  filterLength: number; // samples (1024-4096)
+  stepSize: number; // LMS adaptation rate (0.001-0.1)
+  doubletalkDetection: boolean;
+  residualEchoSuppression: boolean;
+  convergenceRate: number; // 0.1-1.0 - how fast to adapt to new acoustics
+  echoTailLength: number; // ms - maximum echo delay to handle
+  voiceActivityThreshold: number; // dBFS - threshold for voice activity detection
+}
+
+export interface EchoCancellationStats {
+  inputLevel: number; // dBFS
+  outputLevel: number; // dBFS
+  echoReduction: number; // dB echo reduction applied
+  erleLevel: number; // dB Echo Return Loss Enhancement
+  convergenceStatus: number; // 0-100% filter convergence
+  doubletalkDetected: boolean;
+  voiceActivityDetected: boolean;
+  filterUpdateCount: number; // Number of adaptive filter updates
+  residualEchoLevel: number; // dBFS level of remaining echo
+}

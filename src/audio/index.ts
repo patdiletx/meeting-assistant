@@ -11,9 +11,11 @@ export { AudioBufferManager } from './AudioBufferManager';
 export { VolumeNormalizer } from './VolumeNormalizer';
 export { NoiseGate } from './NoiseGate';
 export { NoiseReduction } from './NoiseReduction';
+export { EchoCancellation } from './EchoCancellation';
 
 // Configuration managers
 export { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
+export { EchoCancellationConfigManager } from './config/EchoCancellationConfig';
 
 // WebAssembly modules
 export { RNNoiseWASMWrapper } from './wasm/rnnoise-wrapper';

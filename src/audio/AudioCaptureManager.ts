@@ -14,12 +14,15 @@ import {
   VolumeNormalizationConfig,
   VolumeStats,
   NoiseReductionConfig,
-  NoiseReductionStats
+  NoiseReductionStats,
+  EchoCancellationConfig,
+  EchoCancellationStats
 } from './types';
 import { AudioBufferManager, BufferManagerConfig } from './AudioBufferManager';
 import { VolumeNormalizer } from './VolumeNormalizer';
 import { NoiseReduction } from './NoiseReduction';
 import { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
+import { EchoCancellation } from './EchoCancellation';
 
 export interface AudioCaptureConfig extends AudioDeviceConfig {
   deviceId?: string;
@@ -27,6 +30,7 @@ export interface AudioCaptureConfig extends AudioDeviceConfig {
   latencyTarget?: number; // ms
   volumeNormalization?: Partial<VolumeNormalizationConfig>; // Volume normalization settings
   noiseReduction?: Partial<NoiseReductionConfig>; // Noise reduction settings
+  echoCancellation?: Partial<EchoCancellationConfig>; // Echo cancellation settings
 }
 
 export interface CaptureSession {
@@ -63,6 +67,9 @@ export class AudioCaptureManager extends EventEmitter {
 
   // Noise reduction system (ENH-001)
   private noiseReduction: NoiseReduction;
+
+  // Echo cancellation system (ENH-002)
+  private echoCancellation: EchoCancellation;
 
   constructor(config: AudioCaptureConfig) {
     super();
@@ -131,6 +138,22 @@ export class AudioCaptureManager extends EventEmitter {
 
     this.noiseReduction = new NoiseReduction(noiseReductionConfig);
     this.setupNoiseReductionEvents();
+
+    // Initialize echo cancellation system
+    const echoCancellationConfig: EchoCancellationConfig = {
+      enabled: true,
+      filterLength: 2048,
+      stepSize: 0.01,
+      doubletalkDetection: true,
+      residualEchoSuppression: true,
+      convergenceRate: 0.5,
+      echoTailLength: 100,
+      voiceActivityThreshold: -40,
+      ...this.config.echoCancellation
+    };
+
+    this.echoCancellation = new EchoCancellation(echoCancellationConfig);
+    this.setupEchoCancellationEvents();
   }
 
   /**
@@ -172,6 +195,31 @@ export class AudioCaptureManager extends EventEmitter {
 
     this.noiseReduction.on('error', (error) => {
       this.emit('noise-reduction-error', error);
+    });
+  }
+
+  /**
+   * Set up echo cancellation event handlers
+   */
+  private setupEchoCancellationEvents(): void {
+    this.echoCancellation.on('initialized', (data) => {
+      this.emit('echo-cancellation-initialized', data);
+    });
+
+    this.echoCancellation.on('processed', (data) => {
+      this.emit('echo-cancellation-processed', data);
+    });
+
+    this.echoCancellation.on('configUpdated', (config) => {
+      this.emit('echo-cancellation-config-updated', config);
+    });
+
+    this.echoCancellation.on('reset', () => {
+      this.emit('echo-cancellation-reset');
+    });
+
+    this.echoCancellation.on('enabledChanged', (enabled) => {
+      this.emit('echo-cancellation-enabled-changed', enabled);
     });
   }
 
@@ -320,6 +368,9 @@ export class AudioCaptureManager extends EventEmitter {
       // Initialize noise reduction system
       await this.noiseReduction.initialize(this.config.sampleRate);
 
+      // Initialize echo cancellation system
+      await this.echoCancellation.initialize(this.config.sampleRate, this.config.channelCount);
+
       this.emit('capture-started', this.currentSession);
       return this.currentSession;
 
@@ -372,6 +423,9 @@ export class AudioCaptureManager extends EventEmitter {
 
       // Cleanup noise reduction system
       this.noiseReduction.destroy();
+
+      // Cleanup echo cancellation system
+      this.echoCancellation.destroy();
 
       this.emit('capture-stopped', this.currentSession);
 
@@ -493,8 +547,13 @@ export class AudioCaptureManager extends EventEmitter {
           // Apply noise reduction first
           const noiseReducedBuffer = this.noiseReduction.process(inputAudioBuffer);
 
-          // Apply volume normalization to noise-reduced data
-          const normalizedData = this.volumeNormalizer.processBuffer(noiseReducedBuffer.data);
+          // Apply echo cancellation to noise-reduced data
+          // Note: In a real implementation, you would need farend (speaker) audio
+          // For now, we'll process without farend signal (silence)
+          const echoCancelledBuffer = this.echoCancellation.process(noiseReducedBuffer);
+
+          // Apply volume normalization to echo-cancelled data
+          const normalizedData = this.volumeNormalizer.processBuffer(echoCancelledBuffer.data);
 
           // Store processed data in enhanced buffer management system
           const timestamp = performance.now();
@@ -659,6 +718,55 @@ export class AudioCaptureManager extends EventEmitter {
   setNoiseReductionEnvironment(environment: 'quiet' | 'office' | 'home' | 'noisy'): void {
     const config = NoiseReductionConfigManager.createEnvironmentConfig(environment);
     this.noiseReduction.updateConfig(config);
+  }
+
+  /**
+   * Get echo cancellation statistics
+   */
+  getEchoCancellationStats(): EchoCancellationStats {
+    return this.echoCancellation.getStats();
+  }
+
+  /**
+   * Update echo cancellation configuration
+   */
+  updateEchoCancellationConfig(config: Partial<EchoCancellationConfig>): void {
+    this.echoCancellation.updateConfig(config);
+  }
+
+  /**
+   * Get echo cancellation configuration
+   */
+  getEchoCancellationConfig(): EchoCancellationConfig {
+    return this.echoCancellation.getConfig();
+  }
+
+  /**
+   * Enable/disable echo cancellation
+   */
+  setEchoCancellationEnabled(enabled: boolean): void {
+    this.echoCancellation.setEnabled(enabled);
+  }
+
+  /**
+   * Check if echo cancellation is enabled
+   */
+  isEchoCancellationEnabled(): boolean {
+    return this.echoCancellation.isEnabled();
+  }
+
+  /**
+   * Reset echo cancellation adaptive filter
+   */
+  resetEchoCancellation(): void {
+    this.echoCancellation.reset();
+  }
+
+  /**
+   * Get echo cancellation processing latency
+   */
+  getEchoCancellationLatency(): number {
+    return this.echoCancellation.getLatencyMs();
   }
 
   /**
