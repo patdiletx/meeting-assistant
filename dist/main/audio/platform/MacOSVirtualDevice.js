@@ -4,6 +4,39 @@
  * Uses Core Audio + Audio Unit framework
  * Based on AUDIO_PROCESSING.md section 4.1
  */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MacOSVirtualDevice = void 0;
 const VirtualAudioDevice_1 = require("../VirtualAudioDevice");
@@ -192,20 +225,31 @@ class MacOSVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
     }
     // Private macOS-specific implementation methods
     async requestMicrophonePermissions() {
-        // Request microphone permissions via Privacy & Security
-        return new Promise((resolve, reject) => {
-            try {
-                // In real implementation, this would check and request permissions
-                // Using AVCaptureDevice.requestAccess() or similar
-                // Simulated permission request
-                setTimeout(() => {
-                    resolve();
-                }, 10);
-            }
-            catch (error) {
-                reject(error);
-            }
+        // Import the AudioPermissions class
+        const { AudioPermissions } = await Promise.resolve().then(() => __importStar(require('../permissions/AudioPermissions')));
+        const audioPermissions = AudioPermissions.getInstance();
+        // Check current permission status
+        const status = await audioPermissions.checkPermissionStatus();
+        if (status.status === 'granted') {
+            return; // Already granted
+        }
+        // Request permissions with macOS-specific message
+        const result = await audioPermissions.requestPermissions({
+            description: 'OyemeBien needs microphone access to enhance your audio quality in real-time.',
+            purpose: 'Real-time audio enhancement and noise reduction for meetings',
+            fallbackOptions: [
+                'Grant access in System Preferences > Security & Privacy > Microphone',
+                'Ensure OyemeBien is listed and checked in microphone permissions'
+            ]
         });
+        if (result.status !== 'granted') {
+            throw new Error(`Microphone permission denied: ${result.message || result.error}`);
+        }
+        // Test actual microphone access
+        const testResult = await audioPermissions.testMicrophoneAccess(500);
+        if (testResult.status !== 'granted') {
+            throw new Error(`Microphone access test failed: ${testResult.message || testResult.error}`);
+        }
     }
     async createCoreAudioSession() {
         return new Promise((resolve, reject) => {

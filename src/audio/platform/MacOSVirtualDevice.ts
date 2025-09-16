@@ -257,21 +257,36 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
   // Private macOS-specific implementation methods
 
   private async requestMicrophonePermissions(): Promise<void> {
-    // Request microphone permissions via Privacy & Security
-    return new Promise((resolve, reject) => {
-      try {
-        // In real implementation, this would check and request permissions
-        // Using AVCaptureDevice.requestAccess() or similar
+    // Import the AudioPermissions class
+    const { AudioPermissions } = await import('../permissions/AudioPermissions');
+    const audioPermissions = AudioPermissions.getInstance();
 
-        // Simulated permission request
-        setTimeout(() => {
-          resolve();
-        }, 10);
+    // Check current permission status
+    const status = await audioPermissions.checkPermissionStatus();
 
-      } catch (error) {
-        reject(error);
-      }
+    if (status.status === 'granted') {
+      return; // Already granted
+    }
+
+    // Request permissions with macOS-specific message
+    const result = await audioPermissions.requestPermissions({
+      description: 'OyemeBien needs microphone access to enhance your audio quality in real-time.',
+      purpose: 'Real-time audio enhancement and noise reduction for meetings',
+      fallbackOptions: [
+        'Grant access in System Preferences > Security & Privacy > Microphone',
+        'Ensure OyemeBien is listed and checked in microphone permissions'
+      ]
     });
+
+    if (result.status !== 'granted') {
+      throw new Error(`Microphone permission denied: ${result.message || result.error}`);
+    }
+
+    // Test actual microphone access
+    const testResult = await audioPermissions.testMicrophoneAccess(500);
+    if (testResult.status !== 'granted') {
+      throw new Error(`Microphone access test failed: ${testResult.message || testResult.error}`);
+    }
   }
 
   private async createCoreAudioSession(): Promise<CoreAudioSession> {

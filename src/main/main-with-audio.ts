@@ -7,10 +7,12 @@ import { app, BrowserWindow, ipcMain } from 'electron';
 import * as path from 'path';
 import { AudioDeviceManager } from '../audio/AudioDeviceManager';
 import { AudioCallback } from '../audio/types';
+import { PermissionsIPC } from '../audio/permissions/PermissionsIPC';
 
 class OyemeBienApp {
   private mainWindow: BrowserWindow | null = null;
   private audioManager: AudioDeviceManager | null = null;
+  private permissionsIPC: PermissionsIPC | null = null;
 
   async initialize(): Promise<void> {
     // Wait for Electron to be ready
@@ -18,6 +20,9 @@ class OyemeBienApp {
 
     // Create main window
     this.createMainWindow();
+
+    // Initialize permissions IPC first
+    this.initializePermissionsIPC();
 
     // Initialize audio system
     await this.initializeAudio();
@@ -59,6 +64,15 @@ class OyemeBienApp {
     this.mainWindow.on('closed', () => {
       this.mainWindow = null;
     });
+  }
+
+  private initializePermissionsIPC(): void {
+    try {
+      this.permissionsIPC = new PermissionsIPC(this.mainWindow!);
+      console.log('Permissions IPC initialized');
+    } catch (error) {
+      console.error('Failed to initialize permissions IPC:', error);
+    }
   }
 
   private async initializeAudio(): Promise<void> {
@@ -184,6 +198,9 @@ class OyemeBienApp {
     app.on('before-quit', async () => {
       if (this.audioManager) {
         await this.audioManager.shutdown();
+      }
+      if (this.permissionsIPC) {
+        this.permissionsIPC.destroy();
       }
     });
 

@@ -46,6 +46,9 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
     try {
       this.validateConfig(this.config);
 
+      // Request microphone permissions first
+      await this.requestMicrophonePermissions();
+
       // Initialize WASAPI
       const wasapiConfig: WASAPIConfig = {
         sampleRate: this.config.sampleRate,
@@ -253,6 +256,40 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
   }
 
   // Private Windows-specific implementation methods
+
+  private async requestMicrophonePermissions(): Promise<void> {
+    // Import the AudioPermissions class
+    const { AudioPermissions } = await import('../permissions/AudioPermissions');
+    const audioPermissions = AudioPermissions.getInstance();
+
+    // Check current permission status
+    const status = await audioPermissions.checkPermissionStatus();
+
+    if (status.status === 'granted') {
+      return; // Already granted
+    }
+
+    // Request permissions with Windows-specific message
+    const result = await audioPermissions.requestPermissions({
+      description: 'OyemeBien needs microphone access to enhance your audio quality in real-time.',
+      purpose: 'Real-time audio enhancement and noise reduction for meetings',
+      fallbackOptions: [
+        'Enable microphone access in Windows Privacy Settings > Microphone',
+        'Ensure "Let desktop apps access your microphone" is turned on',
+        'Check that OyemeBien is not blocked in microphone permissions'
+      ]
+    });
+
+    if (result.status !== 'granted') {
+      throw new Error(`Microphone permission denied: ${result.message || result.error}`);
+    }
+
+    // Test actual microphone access
+    const testResult = await audioPermissions.testMicrophoneAccess(500);
+    if (testResult.status !== 'granted') {
+      throw new Error(`Microphone access test failed: ${testResult.message || testResult.error}`);
+    }
+  }
 
   private setupWASAPIEventHandlers(): void {
     if (!this.wasapi) return;

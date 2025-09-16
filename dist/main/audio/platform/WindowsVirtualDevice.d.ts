@@ -21,6 +21,7 @@ export declare class WindowsVirtualDevice extends VirtualAudioDevice {
     shutdown(): Promise<void>;
     getDeviceInfo(): DeviceInfo;
     setDeviceProperties(properties: Partial<VirtualDeviceProperties>): void;
+    private requestMicrophonePermissions;
     private setupWASAPIEventHandlers;
     private registerVirtualDevice;
     private unregisterVirtualDevice;

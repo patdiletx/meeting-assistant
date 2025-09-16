@@ -4,6 +4,39 @@
  * Uses WASAPI (Windows Audio Session API) approach
  * Based on AUDIO_PROCESSING.md section 4.1
  */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.WindowsVirtualDevice = void 0;
 const VirtualAudioDevice_1 = require("../VirtualAudioDevice");
@@ -34,6 +67,8 @@ class WindowsVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
     async initialize() {
         try {
             this.validateConfig(this.config);
+            // Request microphone permissions first
+            await this.requestMicrophonePermissions();
             // Initialize WASAPI
             const wasapiConfig = {
                 sampleRate: this.config.sampleRate,
@@ -196,6 +231,34 @@ class WindowsVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
         this.emit('properties-updated', this.deviceProperties);
     }
     // Private Windows-specific implementation methods
+    async requestMicrophonePermissions() {
+        // Import the AudioPermissions class
+        const { AudioPermissions } = await Promise.resolve().then(() => __importStar(require('../permissions/AudioPermissions')));
+        const audioPermissions = AudioPermissions.getInstance();
+        // Check current permission status
+        const status = await audioPermissions.checkPermissionStatus();
+        if (status.status === 'granted') {
+            return; // Already granted
+        }
+        // Request permissions with Windows-specific message
+        const result = await audioPermissions.requestPermissions({
+            description: 'OyemeBien needs microphone access to enhance your audio quality in real-time.',
+            purpose: 'Real-time audio enhancement and noise reduction for meetings',
+            fallbackOptions: [
+                'Enable microphone access in Windows Privacy Settings > Microphone',
+                'Ensure "Let desktop apps access your microphone" is turned on',
+                'Check that OyemeBien is not blocked in microphone permissions'
+            ]
+        });
+        if (result.status !== 'granted') {
+            throw new Error(`Microphone permission denied: ${result.message || result.error}`);
+        }
+        // Test actual microphone access
+        const testResult = await audioPermissions.testMicrophoneAccess(500);
+        if (testResult.status !== 'granted') {
+            throw new Error(`Microphone access test failed: ${testResult.message || testResult.error}`);
+        }
+    }
     setupWASAPIEventHandlers() {
         if (!this.wasapi)
             return;

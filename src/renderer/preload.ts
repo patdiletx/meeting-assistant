@@ -39,6 +39,46 @@ const audioAPI = {
   }
 };
 
+// Permissions API for the renderer process
+const permissionsAPI = {
+  // Permission management
+  checkMicrophone: () => ipcRenderer.invoke('permissions:check-microphone'),
+  requestMicrophone: (request?: any) => ipcRenderer.invoke('permissions:request-microphone', request),
+  testMicrophone: (durationMs?: number) => ipcRenderer.invoke('permissions:test-microphone', durationMs),
+  getStatus: () => ipcRenderer.invoke('permissions:get-status'),
+  clearCache: () => ipcRenderer.invoke('permissions:clear-cache'),
+  showSystemInstructions: () => ipcRenderer.invoke('permissions:show-system-instructions'),
+  showDialog: (request: any) => ipcRenderer.invoke('permissions:show-dialog', request),
+
+  // Event listeners
+  onStatusChanged: (callback: (result: any) => void) => {
+    ipcRenderer.on('permissions:status-changed', (_, result) => callback(result));
+  },
+  onRequestCompleted: (callback: (result: any) => void) => {
+    ipcRenderer.on('permissions:request-completed', (_, result) => callback(result));
+  },
+  onTestStarted: (callback: () => void) => {
+    ipcRenderer.on('permissions:test-started', callback);
+  },
+  onTestCompleted: (callback: (result: any) => void) => {
+    ipcRenderer.on('permissions:test-completed', (_, result) => callback(result));
+  },
+  onTestFailed: (callback: (result: any) => void) => {
+    ipcRenderer.on('permissions:test-failed', (_, result) => callback(result));
+  },
+  onCheckError: (callback: (error: string) => void) => {
+    ipcRenderer.on('permissions:check-error', (_, error) => callback(error));
+  },
+  onRequestError: (callback: (error: string) => void) => {
+    ipcRenderer.on('permissions:request-error', (_, error) => callback(error));
+  },
+
+  // Remove listeners
+  removeAllListeners: (channel: string) => {
+    ipcRenderer.removeAllListeners(`permissions:${channel}`);
+  }
+};
+
 // App API for the renderer process
 const appAPI = {
   getVersion: () => ipcRenderer.invoke('app:get-version'),
@@ -48,13 +88,24 @@ const appAPI = {
 // Expose APIs to renderer process
 contextBridge.exposeInMainWorld('electronAPI', {
   audio: audioAPI,
-  app: appAPI
+  permissions: permissionsAPI,
+  app: appAPI,
+  // Generic invoke and on methods for flexibility
+  invoke: (channel: string, ...args: any[]) => ipcRenderer.invoke(channel, ...args),
+  on: (channel: string, callback: (...args: any[]) => void) => {
+    ipcRenderer.on(channel, (_, ...args) => callback(...args));
+  },
+  removeAllListeners: (channel: string) => ipcRenderer.removeAllListeners(channel)
 });
 
 // Type definitions for TypeScript
 export interface ElectronAPI {
   audio: typeof audioAPI;
+  permissions: typeof permissionsAPI;
   app: typeof appAPI;
+  invoke: (channel: string, ...args: any[]) => Promise<any>;
+  on: (channel: string, callback: (...args: any[]) => void) => void;
+  removeAllListeners: (channel: string) => void;
 }
 
 declare global {

@@ -40,16 +40,20 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const electron_1 = require("electron");
 const path = __importStar(require("path"));
 const AudioDeviceManager_1 = require("../audio/AudioDeviceManager");
+const PermissionsIPC_1 = require("../audio/permissions/PermissionsIPC");
 class OyemeBienApp {
     constructor() {
         this.mainWindow = null;
         this.audioManager = null;
+        this.permissionsIPC = null;
     }
     async initialize() {
         // Wait for Electron to be ready
         await electron_1.app.whenReady();
         // Create main window
         this.createMainWindow();
+        // Initialize permissions IPC first
+        this.initializePermissionsIPC();
         // Initialize audio system
         await this.initializeAudio();
         // Set up IPC handlers
@@ -85,6 +89,15 @@ class OyemeBienApp {
         this.mainWindow.on('closed', () => {
             this.mainWindow = null;
         });
+    }
+    initializePermissionsIPC() {
+        try {
+            this.permissionsIPC = new PermissionsIPC_1.PermissionsIPC(this.mainWindow);
+            console.log('Permissions IPC initialized');
+        }
+        catch (error) {
+            console.error('Failed to initialize permissions IPC:', error);
+        }
     }
     async initializeAudio() {
         try {
@@ -189,6 +202,9 @@ class OyemeBienApp {
         electron_1.app.on('before-quit', async () => {
             if (this.audioManager) {
                 await this.audioManager.shutdown();
+            }
+            if (this.permissionsIPC) {
+                this.permissionsIPC.destroy();
             }
         });
         // Handle system sleep/wake
