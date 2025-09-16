@@ -10,6 +10,13 @@ export { AudioCaptureManager } from './AudioCaptureManager';
 export { AudioBufferManager } from './AudioBufferManager';
 export { VolumeNormalizer } from './VolumeNormalizer';
 export { NoiseGate } from './NoiseGate';
+export { NoiseReduction } from './NoiseReduction';
+
+// Configuration managers
+export { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
+
+// WebAssembly modules
+export { RNNoiseWASMWrapper } from './wasm/rnnoise-wrapper';
 
 // Platform-specific implementations
 export { WindowsVirtualDevice } from './platform/WindowsVirtualDevice';

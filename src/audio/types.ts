@@ -215,3 +215,32 @@ export interface NoiseGateStats {
   activationCount: number; // Number of times gate has opened
   holdTimeRemaining: number; // ms remaining in hold period
 }
+
+// Noise Reduction Types (ENH-001)
+
+export interface NoiseReductionConfig {
+  enabled: boolean;
+  intensity: 'light' | 'medium' | 'aggressive';
+  adaptiveMode: boolean;
+  customProfile?: NoiseProfile;
+  modelPath?: string; // Path to RNNoise model
+  fallbackToJS: boolean; // Use JavaScript fallback if WASM fails
+}
+
+export interface NoiseProfile {
+  frequencyResponse: Float32Array;
+  noiseFloor: number; // dBFS
+  spectralMask: Float32Array;
+  adaptationRate: number; // 0.0 to 1.0
+  noiseType: 'stationary' | 'non-stationary' | 'mixed';
+}
+
+export interface NoiseReductionStats {
+  inputLevel: number; // dBFS
+  outputLevel: number; // dBFS
+  noiseReduction: number; // dB reduction applied
+  snrImprovement: number; // dB SNR improvement
+  processingLatency: number; // ms
+  adaptationProgress: number; // 0-100% adaptation to current noise
+  isAdapting: boolean; // Whether currently adapting to new noise
+}

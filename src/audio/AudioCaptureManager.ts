@@ -12,16 +12,21 @@ import {
   AudioCallback,
   PerformanceMetrics,
   VolumeNormalizationConfig,
-  VolumeStats
+  VolumeStats,
+  NoiseReductionConfig,
+  NoiseReductionStats
 } from './types';
 import { AudioBufferManager, BufferManagerConfig } from './AudioBufferManager';
 import { VolumeNormalizer } from './VolumeNormalizer';
+import { NoiseReduction } from './NoiseReduction';
+import { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
 
 export interface AudioCaptureConfig extends AudioDeviceConfig {
   deviceId?: string;
   enableMonitoring?: boolean;
   latencyTarget?: number; // ms
   volumeNormalization?: Partial<VolumeNormalizationConfig>; // Volume normalization settings
+  noiseReduction?: Partial<NoiseReductionConfig>; // Noise reduction settings
 }
 
 export interface CaptureSession {
@@ -55,6 +60,9 @@ export class AudioCaptureManager extends EventEmitter {
 
   // Volume normalization system (AUD-004)
   private volumeNormalizer: VolumeNormalizer;
+
+  // Noise reduction system (ENH-001)
+  private noiseReduction: NoiseReduction;
 
   constructor(config: AudioCaptureConfig) {
     super();
@@ -111,6 +119,18 @@ export class AudioCaptureManager extends EventEmitter {
       volumeConfig
     );
     this.setupVolumeNormalizerEvents();
+
+    // Initialize noise reduction system
+    const noiseReductionConfig: NoiseReductionConfig = {
+      enabled: true,
+      intensity: 'medium',
+      adaptiveMode: true,
+      fallbackToJS: true,
+      ...this.config.noiseReduction
+    };
+
+    this.noiseReduction = new NoiseReduction(noiseReductionConfig);
+    this.setupNoiseReductionEvents();
   }
 
   /**
@@ -127,6 +147,31 @@ export class AudioCaptureManager extends EventEmitter {
 
     this.volumeNormalizer.on('enabled-changed', (enabled) => {
       this.emit('volume-enabled-changed', enabled);
+    });
+  }
+
+  /**
+   * Set up noise reduction event handlers
+   */
+  private setupNoiseReductionEvents(): void {
+    this.noiseReduction.on('initialized', () => {
+      this.emit('noise-reduction-initialized');
+    });
+
+    this.noiseReduction.on('processed', (data) => {
+      this.emit('noise-reduction-processed', data);
+    });
+
+    this.noiseReduction.on('configUpdated', (config) => {
+      this.emit('noise-reduction-config-updated', config);
+    });
+
+    this.noiseReduction.on('profileCreated', (profile) => {
+      this.emit('noise-profile-created', profile);
+    });
+
+    this.noiseReduction.on('error', (error) => {
+      this.emit('noise-reduction-error', error);
     });
   }
 
@@ -272,6 +317,9 @@ export class AudioCaptureManager extends EventEmitter {
       // Start the buffer management system
       this.bufferManager.start();
 
+      // Initialize noise reduction system
+      await this.noiseReduction.initialize(this.config.sampleRate);
+
       this.emit('capture-started', this.currentSession);
       return this.currentSession;
 
@@ -321,6 +369,9 @@ export class AudioCaptureManager extends EventEmitter {
 
       // Stop the buffer management system
       this.bufferManager.stop();
+
+      // Cleanup noise reduction system
+      this.noiseReduction.destroy();
 
       this.emit('capture-stopped', this.currentSession);
 
@@ -430,17 +481,29 @@ export class AudioCaptureManager extends EventEmitter {
           // Copy input to output for monitoring
           outputData.set(inputData);
 
-          // Apply volume normalization to input data
-          const normalizedData = this.volumeNormalizer.processBuffer(inputData);
+          // Create audio buffer for processing pipeline
+          const inputAudioBuffer: AudioBuffer = {
+            data: new Float32Array(inputData),
+            sampleRate: inputBuffer.sampleRate,
+            channels: inputBuffer.numberOfChannels,
+            frameCount: inputData.length,
+            timestamp: Date.now()
+          };
 
-          // Store normalized data in enhanced buffer management system
+          // Apply noise reduction first
+          const noiseReducedBuffer = this.noiseReduction.process(inputAudioBuffer);
+
+          // Apply volume normalization to noise-reduced data
+          const normalizedData = this.volumeNormalizer.processBuffer(noiseReducedBuffer.data);
+
+          // Store processed data in enhanced buffer management system
           const timestamp = performance.now();
           this.bufferManager.writeBuffer(normalizedData, timestamp);
 
-          // Update output with normalized data for monitoring
+          // Update output with processed data for monitoring
           outputData.set(normalizedData);
 
-          // Create audio buffer object with normalized data
+          // Create final audio buffer object with processed data
           const audioBuffer: AudioBuffer = {
             data: new Float32Array(normalizedData),
             sampleRate: inputBuffer.sampleRate,
@@ -560,6 +623,42 @@ export class AudioCaptureManager extends EventEmitter {
    */
   isVolumeNormalizationEnabled(): boolean {
     return this.volumeNormalizer.isEnabled();
+  }
+
+  /**
+   * Get noise reduction statistics
+   */
+  getNoiseReductionStats(): NoiseReductionStats {
+    return this.noiseReduction.getStats();
+  }
+
+  /**
+   * Update noise reduction configuration
+   */
+  updateNoiseReductionConfig(config: Partial<NoiseReductionConfig>): void {
+    this.noiseReduction.updateConfig(config);
+  }
+
+  /**
+   * Get noise reduction configuration
+   */
+  getNoiseReductionConfig(): NoiseReductionConfig {
+    return this.noiseReduction.getConfig();
+  }
+
+  /**
+   * Get current noise profile
+   */
+  getNoiseProfile() {
+    return this.noiseReduction.getNoiseProfile();
+  }
+
+  /**
+   * Set noise reduction environment preset
+   */
+  setNoiseReductionEnvironment(environment: 'quiet' | 'office' | 'home' | 'noisy'): void {
+    const config = NoiseReductionConfigManager.createEnvironmentConfig(environment);
+    this.noiseReduction.updateConfig(config);
   }
 
   /**
