@@ -10,6 +10,7 @@ export { AudioCaptureManager } from './AudioCaptureManager';
 export { AudioBufferManager } from './AudioBufferManager';
 export { VolumeNormalizer } from './VolumeNormalizer';
 export { NoiseGate } from './NoiseGate';
+export { DynamicRangeCompressor } from './DynamicRangeCompressor';
 export { NoiseReduction } from './NoiseReduction';
 export { EchoCancellation } from './EchoCancellation';
 export { PacketLossDetection } from './PacketLossDetection';
@@ -19,6 +20,7 @@ export { AudioQualityScoring } from './AudioQualityScoring';
 export { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
 export { EchoCancellationConfigManager } from './config/EchoCancellationConfig';
 export { PacketLossConfigManager } from './config/PacketLossConfig';
+export { DynamicRangeCompressionConfigManager } from './config/DynamicRangeCompressionConfig';
 
 // WebAssembly modules
 export { RNNoiseWASMWrapper } from './wasm/rnnoise-wrapper';

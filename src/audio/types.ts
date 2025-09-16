@@ -301,3 +301,38 @@ export interface PacketLossStats {
   currentConfidence: number; // 0-100% current prediction confidence
   processingLatency: number; // ms latency added by processing
 }
+
+// Dynamic Range Compression Types (ENH-005)
+
+export interface DynamicRangeCompressionConfig {
+  enabled: boolean;
+  mode: 'gentle' | 'standard' | 'aggressive' | 'auto';
+  targetLevel: number; // dBFS (-18 to -6)
+  maxCompressionRatio: number; // 2:1 to 20:1
+  adaptiveThreshold: boolean; // Auto-adjust threshold based on content
+  spectralAwareness: boolean; // Use spectral analysis for intelligent compression
+  voiceOptimization: boolean; // Optimize for speech content
+  musicOptimization: boolean; // Optimize for music content
+  dynamicAttackRelease: boolean; // Adaptive attack/release times
+  intelligentLookahead: number; // ms (5-50)
+  crossoverAdaptation: boolean; // Adaptive multiband crossovers
+  ducking: {
+    enabled: boolean;
+    threshold: number; // dBFS
+    ratio: number; // Amount of ducking
+    speed: number; // Response speed (0.1-1.0)
+  };
+  automakeupGain: boolean; // Intelligent makeup gain calculation
+}
+
+export interface DynamicRangeStats extends VolumeStats {
+  compressionMode: string;
+  spectralBalance: number; // 0-100 (balance of frequency content)
+  contentType: 'speech' | 'music' | 'mixed' | 'silence';
+  adaptationLevel: number; // 0-100 (how adapted the compressor is)
+  duckingActive: boolean;
+  duckingReduction: number; // dB
+  intelligentGainReduction: number; // dB from intelligent processing
+  crossoverFrequencies: number[]; // Current adaptive crossover points
+  bandEnergies: number[]; // Energy levels per band
+}
