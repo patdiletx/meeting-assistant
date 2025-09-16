@@ -269,3 +269,35 @@ export interface EchoCancellationStats {
   filterUpdateCount: number; // Number of adaptive filter updates
   residualEchoLevel: number; // dBFS level of remaining echo
 }
+
+// Packet Loss Detection Types (ENH-003)
+
+export interface PacketLossRecoveryConfig {
+  enabled: boolean;
+  detectionThreshold: number; // ms gap detection (default: 50ms)
+  maxGapFill: number; // maximum gap to fill in ms (default: 500ms)
+  predictionModel: 'simple' | 'neural' | 'adaptive';
+  voiceCharacteristics?: VoiceProfile;
+  adaptationRate: number; // 0.0 to 1.0 - how fast to adapt to speaker
+  confidenceThreshold: number; // 0.0 to 1.0 - minimum confidence for gap filling
+}
+
+export interface VoiceProfile {
+  fundamentalFreq: number; // Hz - speaker's fundamental frequency
+  formantFrequencies: number[]; // Hz array - speaker's formant frequencies
+  spectralEnvelope: Float32Array; // Speaker's average spectral envelope
+  temporalPatterns: Float32Array; // Speaker's temporal speech patterns
+  energyProfile: number; // Average energy level
+  lastUpdated: number; // Timestamp of last profile update
+}
+
+export interface PacketLossStats {
+  dropletsDetected: number; // Total number of gaps detected
+  dropletsRecovered: number; // Number of gaps successfully filled
+  averageGapLength: number; // Average length of detected gaps (ms)
+  longestGapFilled: number; // Longest gap successfully filled (ms)
+  recoverySuccessRate: number; // % of gaps successfully recovered
+  voiceAdaptationProgress: number; // 0-100% voice learning progress
+  currentConfidence: number; // 0-100% current prediction confidence
+  processingLatency: number; // ms latency added by processing
+}

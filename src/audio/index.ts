@@ -12,10 +12,12 @@ export { VolumeNormalizer } from './VolumeNormalizer';
 export { NoiseGate } from './NoiseGate';
 export { NoiseReduction } from './NoiseReduction';
 export { EchoCancellation } from './EchoCancellation';
+export { PacketLossDetection } from './PacketLossDetection';
 
 // Configuration managers
 export { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
 export { EchoCancellationConfigManager } from './config/EchoCancellationConfig';
+export { PacketLossConfigManager } from './config/PacketLossConfig';
 
 // WebAssembly modules
 export { RNNoiseWASMWrapper } from './wasm/rnnoise-wrapper';
