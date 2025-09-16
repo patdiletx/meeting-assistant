@@ -14,12 +14,15 @@ import {
   AudioBuffer
 } from '../types';
 import { WindowsWASAPI, WASAPIConfig, WASAPISession } from './native/WindowsWASAPI';
+import { AudioCaptureManager, AudioCaptureConfig, CaptureSession } from '../AudioCaptureManager';
 
 export class WindowsVirtualDevice extends VirtualAudioDevice {
   private wasapi: WindowsWASAPI | null = null;
   private session: WASAPISession | null = null;
   private processingInterval: NodeJS.Timeout | null = null;
   private deviceProperties: VirtualDeviceProperties;
+  private captureManager: AudioCaptureManager | null = null;
+  private captureSession: CaptureSession | null = null;
 
   constructor(config: AudioDeviceConfig) {
     super(config);
@@ -70,6 +73,9 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
       // Register virtual device with Windows Audio System
       await this.registerVirtualDevice();
 
+      // Initialize audio capture manager for input capture
+      await this.initializeCaptureManager();
+
       this.emit('device-initialized', this.deviceHandle);
       return this.deviceHandle;
 
@@ -93,6 +99,19 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
 
       // Start WASAPI audio streaming
       await this.wasapi.startStreaming();
+
+      // Start audio capture for input
+      if (this.captureManager) {
+        this.captureSession = await this.captureManager.startCapture(undefined, {
+          onAudioData: (buffer) => {
+            // Emit captured audio data for processing
+            this.emit('audio-captured', buffer);
+          },
+          onError: (error) => {
+            this.emit('capture-error', error);
+          }
+        });
+      }
 
       // Set up real-time processing loop based on buffer size
       const intervalMs = (this.config.bufferSize / this.config.sampleRate) * 1000;
@@ -119,6 +138,12 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
       if (this.processingInterval) {
         clearInterval(this.processingInterval);
         this.processingInterval = null;
+      }
+
+      // Stop audio capture
+      if (this.captureManager && this.captureSession) {
+        await this.captureManager.stopCapture();
+        this.captureSession = null;
       }
 
       // Stop WASAPI streaming
@@ -184,6 +209,15 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
 
       // Unregister virtual device
       await this.unregisterVirtualDevice();
+
+      // Clean up capture manager
+      if (this.captureManager) {
+        if (this.captureSession) {
+          await this.captureManager.stopCapture();
+        }
+        this.captureManager = null;
+        this.captureSession = null;
+      }
 
       // Clean up WASAPI
       if (this.wasapi) {
@@ -272,6 +306,45 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
     });
   }
 
+  private async initializeCaptureManager(): Promise<void> {
+    try {
+      const captureConfig: AudioCaptureConfig = {
+        sampleRate: this.config.sampleRate,
+        channelCount: this.config.channelCount,
+        bufferSize: this.config.bufferSize,
+        bitDepth: this.config.bitDepth,
+        enableMonitoring: true,
+        latencyTarget: 20 // 20ms target latency
+      };
+
+      this.captureManager = new AudioCaptureManager(captureConfig);
+
+      // Set up capture manager event forwarding
+      this.captureManager.on('capture-started', (session) => {
+        this.emit('capture-started', session);
+      });
+
+      this.captureManager.on('capture-stopped', (session) => {
+        this.emit('capture-stopped', session);
+      });
+
+      this.captureManager.on('capture-error', (error) => {
+        this.emit('capture-error', error);
+      });
+
+      this.captureManager.on('audio-data', (buffer) => {
+        this.emit('input-audio-data', buffer);
+      });
+
+      this.captureManager.on('performance-update', (metrics) => {
+        this.emit('capture-performance-update', metrics);
+      });
+
+    } catch (error) {
+      throw new Error(`Failed to initialize capture manager: ${error}`);
+    }
+  }
+
 
   private processAudioLoop(): void {
     if (!this.wasapi || !this.session || !this.audioCallback) {
@@ -281,8 +354,18 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
     try {
       // Real-time audio processing with WASAPI
       const frameCount = this.config.bufferSize;
-      const inputBuffer = new Float32Array(frameCount * this.config.channelCount);
+      let inputBuffer = new Float32Array(frameCount * this.config.channelCount);
       const outputBuffer = new Float32Array(frameCount * this.config.channelCount);
+
+      // Try to get captured input data from capture manager
+      if (this.captureManager && this.captureManager.hasDataAvailable()) {
+        const capturedBuffer = this.captureManager.getNextBuffer();
+        if (capturedBuffer) {
+          // Use captured audio data as input
+          const copyLength = Math.min(inputBuffer.length, capturedBuffer.length);
+          inputBuffer.set(capturedBuffer.subarray(0, copyLength));
+        }
+      }
 
       // Process audio through WASAPI and our callback
       this.processAudioBuffer(inputBuffer, outputBuffer, frameCount)
@@ -294,14 +377,47 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
   }
 
   /**
+   * Get capture session information
+   */
+  getCaptureSession(): CaptureSession | null {
+    return this.captureSession;
+  }
+
+  /**
+   * Get available input devices for capture
+   */
+  async getAvailableInputDevices(): Promise<DeviceInfo[]> {
+    if (this.captureManager) {
+      return await this.captureManager.getAvailableInputDevices();
+    }
+    return [];
+  }
+
+  /**
    * Static method to get available input devices on Windows
    */
   static async getAvailableInputDevices(): Promise<DeviceInfo[]> {
-    // In real implementation, this would enumerate Windows audio devices
-    // using IMMDeviceEnumerator and IMMDeviceCollection
+    // Create temporary capture manager to enumerate devices
+    const tempCaptureManager = AudioCaptureManager.create();
 
-    return new Promise((resolve) => {
-      const devices: DeviceInfo[] = [
+    try {
+      const devices = await tempCaptureManager.getAvailableInputDevices();
+
+      // Add virtual device to the list
+      devices.push({
+        id: 'oyemebien-virtual',
+        name: 'OyemeBien Microphone',
+        manufacturer: 'OyemeBien',
+        sampleRate: 48000,
+        channelCount: 1,
+        isVirtual: true,
+        isActive: false
+      });
+
+      return devices;
+    } catch (error) {
+      // Fallback to default devices if enumeration fails
+      return [
         {
           id: 'default-input',
           name: 'Default Microphone',
@@ -321,8 +437,6 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
           isActive: false
         }
       ];
-
-      setTimeout(() => resolve(devices), 10);
-    });
+    }
   }
 }

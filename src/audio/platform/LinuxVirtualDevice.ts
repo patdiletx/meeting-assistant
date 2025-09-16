@@ -13,6 +13,7 @@ import {
   DeviceHandle,
   AudioBuffer
 } from '../types';
+import { AudioCaptureManager, AudioCaptureConfig, CaptureSession } from '../AudioCaptureManager';
 
 interface LinuxAudioSession {
   sessionId: string;
@@ -29,6 +30,8 @@ export class LinuxVirtualDevice extends VirtualAudioDevice {
   private deviceProperties: VirtualDeviceProperties;
   private usePulseAudio = true;
   private useJack = false;
+  private captureManager: AudioCaptureManager | null = null;
+  private captureSession: CaptureSession | null = null;
 
   constructor(config: AudioDeviceConfig) {
     super(config);
@@ -67,6 +70,9 @@ export class LinuxVirtualDevice extends VirtualAudioDevice {
       // Register virtual device
       await this.registerVirtualDevice();
 
+      // Initialize audio capture manager for input capture
+      await this.initializeCaptureManager();
+
       this.emit('device-initialized', this.deviceHandle);
       return this.deviceHandle;
 
@@ -95,6 +101,19 @@ export class LinuxVirtualDevice extends VirtualAudioDevice {
         await this.startAlsaStreaming();
       }
 
+      // Start audio capture for input
+      if (this.captureManager) {
+        this.captureSession = await this.captureManager.startCapture(undefined, {
+          onAudioData: (buffer) => {
+            // Emit captured audio data for processing
+            this.emit('audio-captured', buffer);
+          },
+          onError: (error) => {
+            this.emit('capture-error', error);
+          }
+        });
+      }
+
       // Set up processing loop
       const intervalMs = (this.config.bufferSize / this.config.sampleRate) * 1000;
       this.processingTimer = setInterval(() => {
@@ -120,6 +139,12 @@ export class LinuxVirtualDevice extends VirtualAudioDevice {
       if (this.processingTimer) {
         clearInterval(this.processingTimer);
         this.processingTimer = null;
+      }
+
+      // Stop audio capture
+      if (this.captureManager && this.captureSession) {
+        await this.captureManager.stopCapture();
+        this.captureSession = null;
       }
 
       // Stop audio streaming
@@ -186,6 +211,15 @@ export class LinuxVirtualDevice extends VirtualAudioDevice {
 
       // Unregister virtual device
       await this.unregisterVirtualDevice();
+
+      // Clean up capture manager
+      if (this.captureManager) {
+        if (this.captureSession) {
+          await this.captureManager.stopCapture();
+        }
+        this.captureManager = null;
+        this.captureSession = null;
+      }
 
       // Clean up audio session
       if (this.session) {
@@ -404,20 +438,22 @@ export class LinuxVirtualDevice extends VirtualAudioDevice {
     }
 
     try {
-      // In real implementation:
-      // 1. Read audio data from input device/stream
-      // 2. Process audio through callback
-      // 3. Write processed audio to output device/stream
-
-      // Simulated audio processing
+      // Process audio buffers
       const frameCount = this.config.bufferSize;
-      const inputBuffer = new Float32Array(frameCount * this.config.channelCount);
+      let inputBuffer = new Float32Array(frameCount * this.config.channelCount);
       const outputBuffer = new Float32Array(frameCount * this.config.channelCount);
 
-      // Fill input buffer with simulated audio (silence for now)
-      inputBuffer.fill(0);
+      // Try to get captured input data from capture manager
+      if (this.captureManager && this.captureManager.hasDataAvailable()) {
+        const capturedBuffer = this.captureManager.getNextBuffer();
+        if (capturedBuffer) {
+          // Use captured audio data as input
+          const copyLength = Math.min(inputBuffer.length, capturedBuffer.length);
+          inputBuffer.set(capturedBuffer.subarray(0, copyLength));
+        }
+      }
 
-      // Process audio
+      // Process audio through callback
       this.processAudioBuffer(inputBuffer, outputBuffer, frameCount);
 
       // In real implementation: Write outputBuffer to audio output
@@ -427,13 +463,87 @@ export class LinuxVirtualDevice extends VirtualAudioDevice {
     }
   }
 
+  private async initializeCaptureManager(): Promise<void> {
+    try {
+      const captureConfig: AudioCaptureConfig = {
+        sampleRate: this.config.sampleRate,
+        channelCount: this.config.channelCount,
+        bufferSize: this.config.bufferSize,
+        bitDepth: this.config.bitDepth,
+        enableMonitoring: true,
+        latencyTarget: 20 // 20ms target latency
+      };
+
+      this.captureManager = new AudioCaptureManager(captureConfig);
+
+      // Set up capture manager event forwarding
+      this.captureManager.on('capture-started', (session) => {
+        this.emit('capture-started', session);
+      });
+
+      this.captureManager.on('capture-stopped', (session) => {
+        this.emit('capture-stopped', session);
+      });
+
+      this.captureManager.on('capture-error', (error) => {
+        this.emit('capture-error', error);
+      });
+
+      this.captureManager.on('audio-data', (buffer) => {
+        this.emit('input-audio-data', buffer);
+      });
+
+      this.captureManager.on('performance-update', (metrics) => {
+        this.emit('capture-performance-update', metrics);
+      });
+
+    } catch (error) {
+      throw new Error(`Failed to initialize capture manager: ${error}`);
+    }
+  }
+
   /**
-   * Get available audio input devices (for reference/testing)
+   * Get capture session information
+   */
+  getCaptureSession(): CaptureSession | null {
+    return this.captureSession;
+  }
+
+  /**
+   * Get available input devices for capture
+   */
+  async getAvailableInputDevices(): Promise<DeviceInfo[]> {
+    if (this.captureManager) {
+      return await this.captureManager.getAvailableInputDevices();
+    }
+    return [];
+  }
+
+  /**
+   * Static method to get available input devices on Linux
    */
   static async getAvailableInputDevices(): Promise<DeviceInfo[]> {
-    // In real implementation, enumerate actual audio devices
-    return new Promise((resolve) => {
-      const devices: DeviceInfo[] = [
+    // Create temporary capture manager to enumerate devices
+    const tempCaptureManager = AudioCaptureManager.create();
+
+    try {
+      const devices = await tempCaptureManager.getAvailableInputDevices();
+
+      // Add virtual device to the list
+      devices.push({
+        id: 'oyemebien-virtual-linux',
+        name: 'OyemeBien Microphone',
+        manufacturer: 'OyemeBien',
+        sampleRate: 48000,
+        channelCount: 1,
+        isVirtual: true,
+        isActive: false
+      });
+
+      return devices;
+    } catch (error) {
+      // Fallback to default devices if enumeration fails
+      return [
         {
           id: 'default-mic',
           name: 'Default Microphone',
@@ -442,13 +552,18 @@ export class LinuxVirtualDevice extends VirtualAudioDevice {
           channelCount: 1,
           isVirtual: false,
           isActive: false
+        },
+        {
+          id: 'oyemebien-virtual-linux',
+          name: 'OyemeBien Microphone',
+          manufacturer: 'OyemeBien',
+          sampleRate: 48000,
+          channelCount: 1,
+          isVirtual: true,
+          isActive: false
         }
       ];
-
-      setTimeout(() => {
-        resolve(devices);
-      }, 10);
-    });
+    }
   }
 
   /**

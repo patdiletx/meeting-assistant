@@ -6,6 +6,7 @@
 // Core classes
 export { VirtualAudioDevice } from './VirtualAudioDevice';
 export { AudioDeviceManager } from './AudioDeviceManager';
+export { AudioCaptureManager } from './AudioCaptureManager';
 
 // Platform-specific implementations
 export { WindowsVirtualDevice } from './platform/WindowsVirtualDevice';

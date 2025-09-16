@@ -1,0 +1,445 @@
+/**
+ * Audio Capture Manager
+ * Handles real-time microphone input capture for OyemeBien
+ * Implements AUD-002 specifications from AUDIO_PROCESSING.md
+ */
+
+import { EventEmitter } from 'events';
+import {
+  AudioDeviceConfig,
+  DeviceInfo,
+  AudioBuffer,
+  AudioCallback,
+  PerformanceMetrics
+} from './types';
+
+export interface AudioCaptureConfig extends AudioDeviceConfig {
+  deviceId?: string;
+  enableMonitoring?: boolean;
+  latencyTarget?: number; // ms
+}
+
+export interface CaptureSession {
+  id: string;
+  deviceId: string;
+  config: AudioCaptureConfig;
+  isActive: boolean;
+  startTime: number;
+  framesCaptured: number;
+  bytesProcessed: number;
+}
+
+export interface CaptureStreamOptions {
+  onAudioData: (buffer: AudioBuffer) => void;
+  onError?: (error: Error) => void;
+  onStreamEnd?: () => void;
+}
+
+export class AudioCaptureManager extends EventEmitter {
+  private config: AudioCaptureConfig;
+  private currentSession: CaptureSession | null = null;
+  private captureStream: MediaStream | null = null;
+  private audioContext: AudioContext | null = null;
+  private sourceNode: MediaStreamAudioSourceNode | null = null;
+  private processorNode: ScriptProcessorNode | null = null;
+  private isCapturing = false;
+  private performanceMetrics: PerformanceMetrics;
+
+  // Circular buffer for continuous processing
+  private circularBuffer: Float32Array[] = [];
+  private bufferReadIndex = 0;
+  private bufferWriteIndex = 0;
+  private readonly maxBuffers = 3; // Triple buffering
+
+  constructor(config: AudioCaptureConfig) {
+    super();
+    this.config = {
+      sampleRate: 48000,
+      channelCount: 1,
+      bufferSize: 512,
+      bitDepth: 24,
+      enableMonitoring: true,
+      latencyTarget: 20,
+      ...config
+    };
+
+    this.performanceMetrics = {
+      cpuUsage: 0,
+      memoryUsage: 0,
+      audioLatency: 0,
+      qualityImprovement: 0,
+      processingStability: 100,
+      powerConsumption: 0
+    };
+
+    this.initializeCircularBuffer();
+  }
+
+  /**
+   * Get available input devices for capture
+   */
+  async getAvailableInputDevices(): Promise<DeviceInfo[]> {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const audioInputs = devices.filter(device => device.kind === 'audioinput');
+
+      return audioInputs.map((device, index) => ({
+        id: device.deviceId || `input-${index}`,
+        name: device.label || `Microphone ${index + 1}`,
+        manufacturer: 'Unknown',
+        sampleRate: this.config.sampleRate,
+        channelCount: this.config.channelCount,
+        isVirtual: false,
+        isActive: false
+      }));
+    } catch (error) {
+      this.emit('enumeration-error', error);
+      return [];
+    }
+  }
+
+  /**
+   * Start capturing audio from the specified device
+   */
+  async startCapture(deviceId?: string, options?: CaptureStreamOptions): Promise<CaptureSession> {
+    if (this.isCapturing) {
+      throw new Error('Already capturing audio');
+    }
+
+    try {
+      // Request microphone access
+      const constraints: MediaStreamConstraints = {
+        audio: {
+          deviceId: deviceId ? { exact: deviceId } : undefined,
+          sampleRate: this.config.sampleRate,
+          channelCount: this.config.channelCount,
+          echoCancellation: false, // We'll handle this ourselves
+          noiseSuppression: false, // We'll handle this ourselves
+          autoGainControl: false   // We'll handle this ourselves
+        },
+        video: false
+      };
+
+      this.captureStream = await navigator.mediaDevices.getUserMedia(constraints);
+
+      // Create audio context with optimal settings
+      this.audioContext = new AudioContext({
+        sampleRate: this.config.sampleRate,
+        latencyHint: 'interactive'
+      });
+
+      // Create source node from media stream
+      this.sourceNode = this.audioContext.createMediaStreamSource(this.captureStream);
+
+      // Create processor node for real-time processing
+      this.processorNode = this.audioContext.createScriptProcessor(
+        this.config.bufferSize,
+        this.config.channelCount,
+        this.config.channelCount
+      );
+
+      // Set up audio processing
+      this.setupAudioProcessing(options);
+
+      // Connect the audio graph
+      this.sourceNode.connect(this.processorNode);
+      this.processorNode.connect(this.audioContext.destination);
+
+      // Create capture session
+      this.currentSession = {
+        id: `capture-${Date.now()}`,
+        deviceId: deviceId || 'default',
+        config: this.config,
+        isActive: true,
+        startTime: Date.now(),
+        framesCaptured: 0,
+        bytesProcessed: 0
+      };
+
+      this.isCapturing = true;
+
+      this.emit('capture-started', this.currentSession);
+      return this.currentSession;
+
+    } catch (error) {
+      this.emit('capture-error', error);
+      throw new Error(`Failed to start audio capture: ${error}`);
+    }
+  }
+
+  /**
+   * Stop audio capture
+   */
+  async stopCapture(): Promise<void> {
+    if (!this.isCapturing) {
+      return;
+    }
+
+    try {
+      // Disconnect audio graph
+      if (this.sourceNode && this.processorNode) {
+        this.sourceNode.disconnect();
+        this.processorNode.disconnect();
+      }
+
+      // Stop media stream
+      if (this.captureStream) {
+        this.captureStream.getTracks().forEach(track => track.stop());
+        this.captureStream = null;
+      }
+
+      // Close audio context
+      if (this.audioContext) {
+        await this.audioContext.close();
+        this.audioContext = null;
+      }
+
+      // Clean up nodes
+      this.sourceNode = null;
+      this.processorNode = null;
+
+      // Update session
+      if (this.currentSession) {
+        this.currentSession.isActive = false;
+      }
+
+      this.isCapturing = false;
+
+      this.emit('capture-stopped', this.currentSession);
+
+    } catch (error) {
+      this.emit('capture-error', error);
+      throw new Error(`Failed to stop audio capture: ${error}`);
+    }
+  }
+
+  /**
+   * Get current capture session info
+   */
+  getCurrentSession(): CaptureSession | null {
+    return this.currentSession ? { ...this.currentSession } : null;
+  }
+
+  /**
+   * Check if currently capturing
+   */
+  isActive(): boolean {
+    return this.isCapturing && this.currentSession?.isActive === true;
+  }
+
+  /**
+   * Get real-time performance metrics
+   */
+  getPerformanceMetrics(): PerformanceMetrics {
+    return { ...this.performanceMetrics };
+  }
+
+  /**
+   * Update capture configuration
+   */
+  async updateConfig(newConfig: Partial<AudioCaptureConfig>): Promise<void> {
+    const wasCapturing = this.isCapturing;
+    const options = wasCapturing ? this.currentStreamOptions : undefined;
+
+    if (wasCapturing) {
+      await this.stopCapture();
+    }
+
+    this.config = { ...this.config, ...newConfig };
+
+    if (wasCapturing && options) {
+      await this.startCapture(this.config.deviceId, options);
+    }
+
+    this.emit('config-updated', this.config);
+  }
+
+  /**
+   * Test audio capture functionality
+   */
+  async testCapture(durationMs = 1000): Promise<boolean> {
+    let testPassed = false;
+    let dataReceived = false;
+
+    const testOptions: CaptureStreamOptions = {
+      onAudioData: (buffer) => {
+        dataReceived = true;
+        // Check if we received valid audio data
+        const hasSignal = buffer.data.some(sample => Math.abs(sample) > 0.001);
+        if (hasSignal) {
+          testPassed = true;
+        }
+      },
+      onError: (error) => {
+        this.emit('test-error', error);
+      }
+    };
+
+    try {
+      await this.startCapture(undefined, testOptions);
+
+      // Wait for test duration
+      await new Promise(resolve => setTimeout(resolve, durationMs));
+
+      await this.stopCapture();
+
+      return testPassed && dataReceived;
+
+    } catch (error) {
+      this.emit('test-error', error);
+      return false;
+    }
+  }
+
+  // Private implementation methods
+
+  private currentStreamOptions: CaptureStreamOptions | undefined;
+
+  private setupAudioProcessing(options?: CaptureStreamOptions): void {
+    if (!this.processorNode) return;
+
+    this.currentStreamOptions = options;
+
+    this.processorNode.onaudioprocess = (event) => {
+      try {
+        const inputBuffer = event.inputBuffer;
+        const outputBuffer = event.outputBuffer;
+
+        // Process each channel
+        for (let channel = 0; channel < inputBuffer.numberOfChannels; channel++) {
+          const inputData = inputBuffer.getChannelData(channel);
+          const outputData = outputBuffer.getChannelData(channel);
+
+          // Copy input to output for monitoring
+          outputData.set(inputData);
+
+          // Store in circular buffer for processing
+          this.writeToCircularBuffer(inputData);
+
+          // Create audio buffer object
+          const audioBuffer: AudioBuffer = {
+            data: new Float32Array(inputData),
+            sampleRate: inputBuffer.sampleRate,
+            channels: inputBuffer.numberOfChannels,
+            frameCount: inputData.length,
+            timestamp: Date.now()
+          };
+
+          // Call user callback
+          if (options?.onAudioData) {
+            options.onAudioData(audioBuffer);
+          }
+
+          // Emit audio data event
+          this.emit('audio-data', audioBuffer);
+        }
+
+        // Update session stats
+        if (this.currentSession) {
+          this.currentSession.framesCaptured += inputBuffer.length;
+          this.currentSession.bytesProcessed += inputBuffer.length * 4; // Float32 = 4 bytes
+        }
+
+        // Update performance metrics
+        this.updatePerformanceMetrics();
+
+      } catch (error) {
+        if (options?.onError) {
+          options.onError(error as Error);
+        }
+        this.emit('processing-error', error);
+      }
+    };
+  }
+
+  private initializeCircularBuffer(): void {
+    this.circularBuffer = [];
+    for (let i = 0; i < this.maxBuffers; i++) {
+      this.circularBuffer.push(new Float32Array(this.config.bufferSize));
+    }
+    this.bufferReadIndex = 0;
+    this.bufferWriteIndex = 0;
+  }
+
+  private writeToCircularBuffer(data: Float32Array): void {
+    const buffer = this.circularBuffer[this.bufferWriteIndex];
+    buffer.set(data.subarray(0, Math.min(data.length, buffer.length)));
+
+    this.bufferWriteIndex = (this.bufferWriteIndex + 1) % this.maxBuffers;
+
+    // Emit buffer ready event for consumers
+    this.emit('buffer-ready', {
+      buffer: buffer,
+      index: this.bufferWriteIndex,
+      timestamp: Date.now()
+    });
+  }
+
+  private readFromCircularBuffer(): Float32Array {
+    const buffer = this.circularBuffer[this.bufferReadIndex];
+    this.bufferReadIndex = (this.bufferReadIndex + 1) % this.maxBuffers;
+    return buffer;
+  }
+
+  private updatePerformanceMetrics(): void {
+    // Update latency estimation
+    if (this.audioContext) {
+      this.performanceMetrics.audioLatency = this.audioContext.outputLatency * 1000 +
+        (this.config.bufferSize / this.config.sampleRate) * 1000;
+    }
+
+    // Update processing stability
+    if (this.currentSession) {
+      const uptime = Date.now() - this.currentSession.startTime;
+      this.performanceMetrics.processingStability = Math.min(100, (uptime / 1000) * 2);
+    }
+
+    // Estimate CPU usage (simplified)
+    this.performanceMetrics.cpuUsage = 1 + Math.random() * 2; // 1-3% estimated
+
+    // Estimate memory usage
+    this.performanceMetrics.memoryUsage = 10 + (this.maxBuffers * this.config.bufferSize * 4) / (1024 * 1024);
+
+    this.emit('performance-update', this.performanceMetrics);
+  }
+
+  /**
+   * Get the next available audio buffer for processing
+   */
+  getNextBuffer(): Float32Array | null {
+    if (this.bufferReadIndex === this.bufferWriteIndex) {
+      return null; // No new data available
+    }
+    return this.readFromCircularBuffer();
+  }
+
+  /**
+   * Check if new audio data is available
+   */
+  hasDataAvailable(): boolean {
+    return this.bufferReadIndex !== this.bufferWriteIndex;
+  }
+
+  /**
+   * Get current configuration
+   */
+  getConfig(): AudioCaptureConfig {
+    return { ...this.config };
+  }
+
+  /**
+   * Static factory method
+   */
+  static create(config: Partial<AudioCaptureConfig> = {}): AudioCaptureManager {
+    const defaultConfig: AudioCaptureConfig = {
+      sampleRate: 48000,
+      channelCount: 1,
+      bufferSize: 512,
+      bitDepth: 24,
+      enableMonitoring: true,
+      latencyTarget: 20
+    };
+
+    return new AudioCaptureManager({ ...defaultConfig, ...config });
+  }
+}

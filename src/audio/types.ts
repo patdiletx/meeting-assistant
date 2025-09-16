@@ -89,3 +89,52 @@ export interface PerformanceMetrics {
   processingStability: number;
   powerConsumption: number;
 }
+
+// Audio Capture related types
+
+export interface AudioCaptureConfig extends AudioDeviceConfig {
+  deviceId?: string;
+  enableMonitoring?: boolean;
+  latencyTarget?: number; // ms
+}
+
+export interface CaptureSession {
+  id: string;
+  deviceId: string;
+  config: AudioCaptureConfig;
+  isActive: boolean;
+  startTime: number;
+  framesCaptured: number;
+  bytesProcessed: number;
+}
+
+export interface CaptureStreamOptions {
+  onAudioData: (buffer: AudioBuffer) => void;
+  onError?: (error: Error) => void;
+  onStreamEnd?: () => void;
+}
+
+export interface BufferEvent {
+  buffer: Float32Array;
+  index: number;
+  timestamp: number;
+}
+
+// Input device enumeration types
+
+export interface InputDeviceCapabilities {
+  supportedSampleRates: number[];
+  supportedChannelCounts: number[];
+  supportedBufferSizes: number[];
+  hasEchoCancellation: boolean;
+  hasNoiseSuppression: boolean;
+  hasAutoGainControl: boolean;
+  maxLatency: number; // ms
+  minLatency: number; // ms
+}
+
+export interface ExtendedDeviceInfo extends DeviceInfo {
+  capabilities?: InputDeviceCapabilities;
+  isDefault?: boolean;
+  groupId?: string;
+}

@@ -13,6 +13,7 @@ import {
   DeviceHandle,
   AudioBuffer
 } from '../types';
+import { AudioCaptureManager, AudioCaptureConfig, CaptureSession } from '../AudioCaptureManager';
 
 interface CoreAudioSession {
   sessionId: string;
@@ -27,6 +28,8 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
   private processingTimer: NodeJS.Timeout | null = null;
   private deviceProperties: VirtualDeviceProperties;
   private audioBuffers: AudioBuffer[] = [];
+  private captureManager: AudioCaptureManager | null = null;
+  private captureSession: CaptureSession | null = null;
 
   constructor(config: AudioDeviceConfig) {
     super(config);
@@ -65,6 +68,9 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
       // Register virtual device with Core Audio
       await this.registerVirtualDevice();
 
+      // Initialize audio capture manager for input capture
+      await this.initializeCaptureManager();
+
       this.emit('device-initialized', this.deviceHandle);
       return this.deviceHandle;
 
@@ -88,6 +94,24 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
 
       // Start Core Audio streaming
       await this.startCoreAudioStreaming();
+
+      // Start audio capture for input
+      if (this.captureManager) {
+        this.captureSession = await this.captureManager.startCapture(undefined, {
+          onAudioData: (buffer) => {
+            // Store captured audio data for processing
+            this.audioBuffers.push(buffer);
+            // Keep only recent buffers to prevent memory leaks
+            if (this.audioBuffers.length > 10) {
+              this.audioBuffers.shift();
+            }
+            this.emit('audio-captured', buffer);
+          },
+          onError: (error) => {
+            this.emit('capture-error', error);
+          }
+        });
+      }
 
       // Set up processing timer based on buffer size
       const intervalMs = (this.config.bufferSize / this.config.sampleRate) * 1000;
@@ -116,10 +140,19 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
         this.processingTimer = null;
       }
 
+      // Stop audio capture
+      if (this.captureManager && this.captureSession) {
+        await this.captureManager.stopCapture();
+        this.captureSession = null;
+      }
+
       // Stop Core Audio streaming
       if (this.session) {
         await this.stopCoreAudioStreaming();
       }
+
+      // Clear audio buffers
+      this.audioBuffers = [];
 
       this.isStreaming = false;
       this.audioCallback = null;
@@ -177,11 +210,23 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
       // Unregister virtual device
       await this.unregisterVirtualDevice();
 
+      // Clean up capture manager
+      if (this.captureManager) {
+        if (this.captureSession) {
+          await this.captureManager.stopCapture();
+        }
+        this.captureManager = null;
+        this.captureSession = null;
+      }
+
       // Clean up Core Audio session
       if (this.session) {
         await this.destroyCoreAudioSession();
         this.session = null;
       }
+
+      // Clear audio buffers
+      this.audioBuffers = [];
 
       this.deviceHandle = null;
       this.emit('device-shutdown');
@@ -355,21 +400,28 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
     }
 
     try {
-      // In real implementation:
-      // 1. Check for available audio data in queue
-      // 2. Read audio data into input buffer
-      // 3. Process audio through callback
-      // 4. Write processed audio to output queue
-
-      // Simulated audio processing
+      // Process audio buffers
       const frameCount = this.config.bufferSize;
-      const inputBuffer = new Float32Array(frameCount * this.config.channelCount);
+      let inputBuffer = new Float32Array(frameCount * this.config.channelCount);
       const outputBuffer = new Float32Array(frameCount * this.config.channelCount);
 
-      // Fill input buffer with simulated audio (silence for now)
-      inputBuffer.fill(0);
+      // Try to get latest captured audio data
+      if (this.audioBuffers.length > 0) {
+        const latestBuffer = this.audioBuffers[this.audioBuffers.length - 1];
+        const copyLength = Math.min(inputBuffer.length, latestBuffer.data.length);
+        inputBuffer.set(latestBuffer.data.subarray(0, copyLength));
+      } else {
+        // Try to get data from capture manager if available
+        if (this.captureManager && this.captureManager.hasDataAvailable()) {
+          const capturedBuffer = this.captureManager.getNextBuffer();
+          if (capturedBuffer) {
+            const copyLength = Math.min(inputBuffer.length, capturedBuffer.length);
+            inputBuffer.set(capturedBuffer.subarray(0, copyLength));
+          }
+        }
+      }
 
-      // Process audio
+      // Process audio through callback
       this.processAudioBuffer(inputBuffer, outputBuffer, frameCount);
 
       // In real implementation: Send outputBuffer to Core Audio output queue
@@ -379,13 +431,87 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
     }
   }
 
+  private async initializeCaptureManager(): Promise<void> {
+    try {
+      const captureConfig: AudioCaptureConfig = {
+        sampleRate: this.config.sampleRate,
+        channelCount: this.config.channelCount,
+        bufferSize: this.config.bufferSize,
+        bitDepth: this.config.bitDepth,
+        enableMonitoring: true,
+        latencyTarget: 20 // 20ms target latency
+      };
+
+      this.captureManager = new AudioCaptureManager(captureConfig);
+
+      // Set up capture manager event forwarding
+      this.captureManager.on('capture-started', (session) => {
+        this.emit('capture-started', session);
+      });
+
+      this.captureManager.on('capture-stopped', (session) => {
+        this.emit('capture-stopped', session);
+      });
+
+      this.captureManager.on('capture-error', (error) => {
+        this.emit('capture-error', error);
+      });
+
+      this.captureManager.on('audio-data', (buffer) => {
+        this.emit('input-audio-data', buffer);
+      });
+
+      this.captureManager.on('performance-update', (metrics) => {
+        this.emit('capture-performance-update', metrics);
+      });
+
+    } catch (error) {
+      throw new Error(`Failed to initialize capture manager: ${error}`);
+    }
+  }
+
   /**
-   * Get available audio input devices (for reference/testing)
+   * Get capture session information
+   */
+  getCaptureSession(): CaptureSession | null {
+    return this.captureSession;
+  }
+
+  /**
+   * Get available input devices for capture
+   */
+  async getAvailableInputDevices(): Promise<DeviceInfo[]> {
+    if (this.captureManager) {
+      return await this.captureManager.getAvailableInputDevices();
+    }
+    return [];
+  }
+
+  /**
+   * Static method to get available input devices on macOS
    */
   static async getAvailableInputDevices(): Promise<DeviceInfo[]> {
-    // In real implementation, this would enumerate actual audio devices
-    return new Promise((resolve) => {
-      const devices: DeviceInfo[] = [
+    // Create temporary capture manager to enumerate devices
+    const tempCaptureManager = AudioCaptureManager.create();
+
+    try {
+      const devices = await tempCaptureManager.getAvailableInputDevices();
+
+      // Add virtual device to the list
+      devices.push({
+        id: 'oyemebien-virtual-macos',
+        name: 'OyemeBien Microphone',
+        manufacturer: 'OyemeBien',
+        sampleRate: 48000,
+        channelCount: 1,
+        isVirtual: true,
+        isActive: false
+      });
+
+      return devices;
+    } catch (error) {
+      // Fallback to default devices if enumeration fails
+      return [
         {
           id: 'builtin-mic',
           name: 'Built-in Microphone',
@@ -394,12 +520,17 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
           channelCount: 1,
           isVirtual: false,
           isActive: false
+        },
+        {
+          id: 'oyemebien-virtual-macos',
+          name: 'OyemeBien Microphone',
+          manufacturer: 'OyemeBien',
+          sampleRate: 48000,
+          channelCount: 1,
+          isVirtual: true,
+          isActive: false
         }
       ];
-
-      setTimeout(() => {
-        resolve(devices);
-      }, 10);
-    });
+    }
   }
 }
