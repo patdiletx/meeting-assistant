@@ -138,3 +138,32 @@ export interface ExtendedDeviceInfo extends DeviceInfo {
   isDefault?: boolean;
   groupId?: string;
 }
+
+// Buffer Management Types (AUD-003)
+
+export interface BufferManagerConfig {
+  sampleRate: number;
+  channelCount: number;
+  initialBufferSize: number; // 128-512 samples
+  targetLatency: number; // ms
+  maxBuffers: number; // Default 3 for triple buffering
+  enableAutoResize: boolean;
+  memoryPoolSize: number; // Number of pre-allocated buffers
+}
+
+export interface BufferStats {
+  activeBuffers: number;
+  totalBuffers: number;
+  memoryUsed: number; // bytes
+  averageLatency: number; // ms
+  bufferUnderruns: number;
+  bufferOverruns: number;
+  currentBufferSize: number;
+}
+
+export interface BufferManagementEvent {
+  buffer: Float32Array;
+  timestamp: number;
+  index: number;
+  channelCount: number;
+}

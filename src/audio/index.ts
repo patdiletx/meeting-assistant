@@ -7,6 +7,7 @@
 export { VirtualAudioDevice } from './VirtualAudioDevice';
 export { AudioDeviceManager } from './AudioDeviceManager';
 export { AudioCaptureManager } from './AudioCaptureManager';
+export { AudioBufferManager } from './AudioBufferManager';
 
 // Platform-specific implementations
 export { WindowsVirtualDevice } from './platform/WindowsVirtualDevice';

@@ -12,6 +12,7 @@ import {
   AudioCallback,
   PerformanceMetrics
 } from './types';
+import { AudioBufferManager, BufferManagerConfig } from './AudioBufferManager';
 
 export interface AudioCaptureConfig extends AudioDeviceConfig {
   deviceId?: string;
@@ -45,11 +46,8 @@ export class AudioCaptureManager extends EventEmitter {
   private isCapturing = false;
   private performanceMetrics: PerformanceMetrics;
 
-  // Circular buffer for continuous processing
-  private circularBuffer: Float32Array[] = [];
-  private bufferReadIndex = 0;
-  private bufferWriteIndex = 0;
-  private readonly maxBuffers = 3; // Triple buffering
+  // Enhanced buffer management system (AUD-003)
+  private bufferManager: AudioBufferManager;
 
   constructor(config: AudioCaptureConfig) {
     super();
@@ -72,7 +70,75 @@ export class AudioCaptureManager extends EventEmitter {
       powerConsumption: 0
     };
 
-    this.initializeCircularBuffer();
+    // Initialize enhanced buffer management system
+    const bufferConfig: BufferManagerConfig = {
+      sampleRate: this.config.sampleRate,
+      channelCount: this.config.channelCount,
+      initialBufferSize: this.config.bufferSize,
+      targetLatency: this.config.latencyTarget || 20,
+      maxBuffers: 3, // Triple buffering
+      enableAutoResize: true,
+      memoryPoolSize: 10
+    };
+
+    this.bufferManager = new AudioBufferManager(bufferConfig);
+    this.setupBufferManagerEvents();
+  }
+
+  /**
+   * Set up buffer manager event handlers
+   */
+  private setupBufferManagerEvents(): void {
+    this.bufferManager.on('buffer-underrun', () => {
+      this.emit('buffer-underrun');
+    });
+
+    this.bufferManager.on('buffer-overrun', () => {
+      this.emit('buffer-overrun');
+    });
+
+    this.bufferManager.on('buffers-resized', (newSize: number) => {
+      this.emit('buffer-resized', newSize);
+      // Update processor node if it exists
+      if (this.processorNode && this.audioContext) {
+        this.recreateProcessorNode(newSize);
+      }
+    });
+
+    this.bufferManager.on('performance-update', (stats) => {
+      // Merge buffer manager stats with our performance metrics
+      this.performanceMetrics.memoryUsage = stats.memoryUsed / (1024 * 1024); // Convert to MB
+      this.performanceMetrics.audioLatency = stats.averageLatency;
+    });
+  }
+
+  /**
+   * Recreate processor node with new buffer size
+   */
+  private async recreateProcessorNode(newBufferSize: number): Promise<void> {
+    if (!this.audioContext || !this.sourceNode) return;
+
+    // Disconnect old processor
+    if (this.processorNode) {
+      this.processorNode.disconnect();
+    }
+
+    // Create new processor with updated buffer size
+    this.processorNode = this.audioContext.createScriptProcessor(
+      newBufferSize,
+      this.config.channelCount,
+      this.config.channelCount
+    );
+
+    // Set up audio processing again
+    this.setupAudioProcessing(this.currentStreamOptions);
+
+    // Reconnect audio graph
+    this.sourceNode.connect(this.processorNode);
+    this.processorNode.connect(this.audioContext.destination);
+
+    // Update config
+    this.config.bufferSize = newBufferSize;
   }
 
   /**
@@ -158,6 +224,9 @@ export class AudioCaptureManager extends EventEmitter {
 
       this.isCapturing = true;
 
+      // Start the buffer management system
+      this.bufferManager.start();
+
       this.emit('capture-started', this.currentSession);
       return this.currentSession;
 
@@ -204,6 +273,9 @@ export class AudioCaptureManager extends EventEmitter {
       }
 
       this.isCapturing = false;
+
+      // Stop the buffer management system
+      this.bufferManager.stop();
 
       this.emit('capture-stopped', this.currentSession);
 
@@ -313,8 +385,9 @@ export class AudioCaptureManager extends EventEmitter {
           // Copy input to output for monitoring
           outputData.set(inputData);
 
-          // Store in circular buffer for processing
-          this.writeToCircularBuffer(inputData);
+          // Store in enhanced buffer management system
+          const timestamp = performance.now();
+          this.bufferManager.writeBuffer(inputData, timestamp);
 
           // Create audio buffer object
           const audioBuffer: AudioBuffer = {
@@ -352,34 +425,6 @@ export class AudioCaptureManager extends EventEmitter {
     };
   }
 
-  private initializeCircularBuffer(): void {
-    this.circularBuffer = [];
-    for (let i = 0; i < this.maxBuffers; i++) {
-      this.circularBuffer.push(new Float32Array(this.config.bufferSize));
-    }
-    this.bufferReadIndex = 0;
-    this.bufferWriteIndex = 0;
-  }
-
-  private writeToCircularBuffer(data: Float32Array): void {
-    const buffer = this.circularBuffer[this.bufferWriteIndex];
-    buffer.set(data.subarray(0, Math.min(data.length, buffer.length)));
-
-    this.bufferWriteIndex = (this.bufferWriteIndex + 1) % this.maxBuffers;
-
-    // Emit buffer ready event for consumers
-    this.emit('buffer-ready', {
-      buffer: buffer,
-      index: this.bufferWriteIndex,
-      timestamp: Date.now()
-    });
-  }
-
-  private readFromCircularBuffer(): Float32Array {
-    const buffer = this.circularBuffer[this.bufferReadIndex];
-    this.bufferReadIndex = (this.bufferReadIndex + 1) % this.maxBuffers;
-    return buffer;
-  }
 
   private updatePerformanceMetrics(): void {
     // Update latency estimation
@@ -407,17 +452,28 @@ export class AudioCaptureManager extends EventEmitter {
    * Get the next available audio buffer for processing
    */
   getNextBuffer(): Float32Array | null {
-    if (this.bufferReadIndex === this.bufferWriteIndex) {
-      return null; // No new data available
-    }
-    return this.readFromCircularBuffer();
+    return this.bufferManager.readBuffer();
   }
 
   /**
    * Check if new audio data is available
    */
   hasDataAvailable(): boolean {
-    return this.bufferReadIndex !== this.bufferWriteIndex;
+    return this.bufferManager.hasDataAvailable();
+  }
+
+  /**
+   * Get buffer management statistics
+   */
+  getBufferStats() {
+    return this.bufferManager.getStats();
+  }
+
+  /**
+   * Get current buffer size
+   */
+  getCurrentBufferSize(): number {
+    return this.bufferManager.getBufferSize();
   }
 
   /**
