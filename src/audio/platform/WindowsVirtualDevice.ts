@@ -13,17 +13,11 @@ import {
   DeviceHandle,
   AudioBuffer
 } from '../types';
-
-interface WindowsAudioSession {
-  sessionId: string;
-  deviceEndpoint: any;
-  audioClient: any;
-  renderClient: any;
-  captureClient: any;
-}
+import { WindowsWASAPI, WASAPIConfig, WASAPISession } from './native/WindowsWASAPI';
 
 export class WindowsVirtualDevice extends VirtualAudioDevice {
-  private session: WindowsAudioSession | null = null;
+  private wasapi: WindowsWASAPI | null = null;
+  private session: WASAPISession | null = null;
   private processingInterval: NodeJS.Timeout | null = null;
   private deviceProperties: VirtualDeviceProperties;
 
@@ -49,14 +43,29 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
     try {
       this.validateConfig(this.config);
 
-      // Initialize WASAPI session
-      this.session = await this.createWASAPISession();
+      // Initialize WASAPI
+      const wasapiConfig: WASAPIConfig = {
+        sampleRate: this.config.sampleRate,
+        channelCount: this.config.channelCount,
+        bufferSize: this.config.bufferSize,
+        bitDepth: this.config.bitDepth,
+        deviceName: this.deviceProperties.name
+      };
+
+      this.wasapi = new WindowsWASAPI(wasapiConfig);
+      await this.wasapi.initialize();
+
+      // Create WASAPI session
+      this.session = await this.wasapi.createSession('shared');
 
       this.deviceHandle = {
         id: this.deviceProperties.deviceId,
         platform: 'windows',
         nativeHandle: this.session
       };
+
+      // Set up WASAPI event handlers
+      this.setupWASAPIEventHandlers();
 
       // Register virtual device with Windows Audio System
       await this.registerVirtualDevice();
@@ -71,7 +80,7 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
   }
 
   async startStreaming(callback: AudioCallback): Promise<void> {
-    if (!this.session || !this.deviceHandle) {
+    if (!this.wasapi || !this.session || !this.deviceHandle) {
       throw new Error('Device not initialized');
     }
 
@@ -83,12 +92,13 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
       this.audioCallback = callback;
 
       // Start WASAPI audio streaming
-      await this.startWASAPIStreaming();
+      await this.wasapi.startStreaming();
 
-      // Set up processing loop
+      // Set up real-time processing loop based on buffer size
+      const intervalMs = (this.config.bufferSize / this.config.sampleRate) * 1000;
       this.processingInterval = setInterval(() => {
         this.processAudioLoop();
-      }, (this.config.bufferSize / this.config.sampleRate) * 1000);
+      }, intervalMs);
 
       this.isStreaming = true;
       this.emit('streaming-started');
@@ -112,8 +122,8 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
       }
 
       // Stop WASAPI streaming
-      if (this.session) {
-        await this.stopWASAPIStreaming();
+      if (this.wasapi) {
+        await this.wasapi.stopStreaming();
       }
 
       this.isStreaming = false;
@@ -131,13 +141,16 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
     outputBuffer: Float32Array,
     frameCount: number
   ): Promise<void> {
-    if (!this.audioCallback) {
+    if (!this.audioCallback || !this.wasapi) {
       // No processing callback, pass through
       outputBuffer.set(inputBuffer);
       return;
     }
 
     try {
+      // Use WASAPI for low-level audio processing
+      await this.wasapi.processAudio(inputBuffer, outputBuffer, frameCount);
+
       const inputAudioBuffer = this.createAudioBuffer(
         inputBuffer,
         this.config.sampleRate,
@@ -172,12 +185,13 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
       // Unregister virtual device
       await this.unregisterVirtualDevice();
 
-      // Clean up WASAPI session
-      if (this.session) {
-        await this.destroyWASAPISession();
-        this.session = null;
+      // Clean up WASAPI
+      if (this.wasapi) {
+        await this.wasapi.shutdown();
+        this.wasapi = null;
       }
 
+      this.session = null;
       this.deviceHandle = null;
       this.emit('device-shutdown');
 
@@ -206,42 +220,30 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
 
   // Private Windows-specific implementation methods
 
-  private async createWASAPISession(): Promise<WindowsAudioSession> {
-    // In a real implementation, this would use native Windows APIs
-    // For now, we'll simulate the session creation
+  private setupWASAPIEventHandlers(): void {
+    if (!this.wasapi) return;
 
-    return new Promise((resolve, reject) => {
-      try {
-        // Simulated WASAPI session creation
-        const session: WindowsAudioSession = {
-          sessionId: `wasapi-session-${Date.now()}`,
-          deviceEndpoint: null, // Would be actual IMMDeviceEndpoint
-          audioClient: null,    // Would be actual IAudioClient
-          renderClient: null,   // Would be actual IAudioRenderClient
-          captureClient: null   // Would be actual IAudioCaptureClient
-        };
+    this.wasapi.on('streaming-started', () => {
+      this.emit('streaming-started');
+    });
 
-        // Simulate async initialization
-        setTimeout(() => {
-          resolve(session);
-        }, 10);
+    this.wasapi.on('streaming-stopped', () => {
+      this.emit('streaming-stopped');
+    });
 
-      } catch (error) {
-        reject(error);
+    this.wasapi.on('processing-error', (error) => {
+      this.emit('processing-error', error);
+    });
+
+    this.wasapi.on('process-audio', () => {
+      // Trigger real-time audio processing
+      if (this.isStreaming) {
+        this.processAudioLoop();
       }
     });
-  }
 
-  private async destroyWASAPISession(): Promise<void> {
-    if (!this.session) return;
-
-    // Clean up WASAPI resources
-    // In real implementation: Release COM interfaces, stop audio engine, etc.
-
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve();
-      }, 10);
+    this.wasapi.on('devices-enumerated', (devices) => {
+      this.emit('devices-enumerated', devices);
     });
   }
 
@@ -270,63 +272,57 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
     });
   }
 
-  private async startWASAPIStreaming(): Promise<void> {
-    if (!this.session) {
-      throw new Error('No WASAPI session available');
-    }
-
-    // Start the WASAPI audio streaming
-    // This would involve calling IAudioClient::Start() and setting up the audio buffer
-
-    return new Promise((resolve, reject) => {
-      try {
-        setTimeout(() => {
-          resolve();
-        }, 10);
-      } catch (error) {
-        reject(error);
-      }
-    });
-  }
-
-  private async stopWASAPIStreaming(): Promise<void> {
-    if (!this.session) return;
-
-    // Stop WASAPI streaming
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve();
-      }, 10);
-    });
-  }
 
   private processAudioLoop(): void {
-    if (!this.session || !this.audioCallback) {
+    if (!this.wasapi || !this.session || !this.audioCallback) {
       return;
     }
 
     try {
-      // In real implementation:
-      // 1. Get available frames from WASAPI capture client
-      // 2. Read audio data into input buffer
-      // 3. Process audio through callback
-      // 4. Write processed audio to render client
-
-      // Simulated audio processing
+      // Real-time audio processing with WASAPI
       const frameCount = this.config.bufferSize;
       const inputBuffer = new Float32Array(frameCount * this.config.channelCount);
       const outputBuffer = new Float32Array(frameCount * this.config.channelCount);
 
-      // Fill input buffer with simulated audio (silence for now)
-      inputBuffer.fill(0);
-
-      // Process audio
-      this.processAudioBuffer(inputBuffer, outputBuffer, frameCount);
-
-      // In real implementation: Write outputBuffer to WASAPI render client
+      // Process audio through WASAPI and our callback
+      this.processAudioBuffer(inputBuffer, outputBuffer, frameCount)
+        .catch(error => this.emit('processing-error', error));
 
     } catch (error) {
       this.emit('processing-error', error);
     }
+  }
+
+  /**
+   * Static method to get available input devices on Windows
+   */
+  static async getAvailableInputDevices(): Promise<DeviceInfo[]> {
+    // In real implementation, this would enumerate Windows audio devices
+    // using IMMDeviceEnumerator and IMMDeviceCollection
+
+    return new Promise((resolve) => {
+      const devices: DeviceInfo[] = [
+        {
+          id: 'default-input',
+          name: 'Default Microphone',
+          manufacturer: 'Windows',
+          sampleRate: 48000,
+          channelCount: 1,
+          isVirtual: false,
+          isActive: true
+        },
+        {
+          id: 'oyemebien-virtual',
+          name: 'OyemeBien Microphone',
+          manufacturer: 'OyemeBien',
+          sampleRate: 48000,
+          channelCount: 1,
+          isVirtual: true,
+          isActive: false
+        }
+      ];
+
+      setTimeout(() => resolve(devices), 10);
+    });
   }
 }

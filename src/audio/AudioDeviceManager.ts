@@ -353,7 +353,7 @@ export class AudioDeviceManager extends EventEmitter {
 
     switch (platform) {
       case 'win32':
-        return []; // Would implement Windows device enumeration
+        return WindowsVirtualDevice.getAvailableInputDevices();
       case 'darwin':
         return MacOSVirtualDevice.getAvailableInputDevices();
       case 'linux':
