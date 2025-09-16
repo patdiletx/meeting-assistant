@@ -13,6 +13,7 @@ export { NoiseGate } from './NoiseGate';
 export { NoiseReduction } from './NoiseReduction';
 export { EchoCancellation } from './EchoCancellation';
 export { PacketLossDetection } from './PacketLossDetection';
+export { AudioQualityScoring } from './AudioQualityScoring';
 
 // Configuration managers
 export { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
