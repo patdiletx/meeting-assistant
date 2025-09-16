@@ -1,16 +1,13 @@
 /**
- * Electron Main Process
- * Application entry point and system integration
+ * Minimal Electron Main Process for SYS-001 implementation
+ * Basic app structure and build pipeline
  */
 
 import { app, BrowserWindow, ipcMain } from 'electron';
 import * as path from 'path';
-import { AudioDeviceManager } from '../audio/AudioDeviceManager';
-import { AudioCallback } from '../audio/types';
 
 class OyemeBienApp {
   private mainWindow: BrowserWindow | null = null;
-  private audioManager: AudioDeviceManager | null = null;
 
   async initialize(): Promise<void> {
     // Wait for Electron to be ready
@@ -19,10 +16,7 @@ class OyemeBienApp {
     // Create main window
     this.createMainWindow();
 
-    // Initialize audio system
-    await this.initializeAudio();
-
-    // Set up IPC handlers
+    // Set up basic IPC handlers
     this.setupIPC();
 
     // Handle app lifecycle
@@ -61,107 +55,53 @@ class OyemeBienApp {
     });
   }
 
-  private async initializeAudio(): Promise<void> {
-    try {
-      this.audioManager = AudioDeviceManager.create({
-        enablePerformanceMonitoring: true
-      });
-
-      // Set up audio event handlers
-      this.audioManager.on('device-created', (handle) => {
-        this.sendToRenderer('audio:device-created', handle);
-      });
-
-      this.audioManager.on('streaming-started', () => {
-        this.sendToRenderer('audio:streaming-started');
-      });
-
-      this.audioManager.on('streaming-stopped', () => {
-        this.sendToRenderer('audio:streaming-stopped');
-      });
-
-      this.audioManager.on('performance-update', (metrics) => {
-        this.sendToRenderer('audio:performance-update', metrics);
-      });
-
-      this.audioManager.on('device-error', (error) => {
-        this.sendToRenderer('audio:error', error.message);
-      });
-
-      console.log('Audio system initialized');
-
-    } catch (error) {
-      console.error('Failed to initialize audio system:', error);
-    }
-  }
-
   private setupIPC(): void {
-    // Audio device management
-    ipcMain.handle('audio:create-device', async (event, config) => {
-      if (!this.audioManager) {
-        throw new Error('Audio manager not initialized');
-      }
-      return await this.audioManager.createVirtualDevice(config);
-    });
-
-    ipcMain.handle('audio:start-streaming', async () => {
-      if (!this.audioManager) {
-        throw new Error('Audio manager not initialized');
-      }
-
-      // Create a basic pass-through audio callback for testing
-      const callback: AudioCallback = (input, output) => {
-        // For now, just pass audio through
-        // Real implementation would add enhancement processing here
-        output.data.set(input.data);
-      };
-
-      return await this.audioManager.startStreaming(callback);
-    });
-
-    ipcMain.handle('audio:stop-streaming', async () => {
-      if (!this.audioManager) {
-        throw new Error('Audio manager not initialized');
-      }
-      return await this.audioManager.stopStreaming();
-    });
-
-    ipcMain.handle('audio:get-device-info', () => {
-      if (!this.audioManager) {
-        throw new Error('Audio manager not initialized');
-      }
-      return this.audioManager.getDeviceInfo();
-    });
-
-    ipcMain.handle('audio:get-performance-metrics', () => {
-      if (!this.audioManager) {
-        throw new Error('Audio manager not initialized');
-      }
-      return this.audioManager.getPerformanceMetrics();
-    });
-
-    ipcMain.handle('audio:test-device', async () => {
-      if (!this.audioManager) {
-        throw new Error('Audio manager not initialized');
-      }
-      return await this.audioManager.testDevice();
-    });
-
-    ipcMain.handle('audio:shutdown', async () => {
-      if (!this.audioManager) {
-        return;
-      }
-      await this.audioManager.shutdown();
-      this.audioManager = null;
-    });
-
-    // App control
+    // Basic app control
     ipcMain.handle('app:get-version', () => {
       return app.getVersion();
     });
 
     ipcMain.handle('app:quit', () => {
       app.quit();
+    });
+
+    // Placeholder audio handlers for UI compatibility
+    ipcMain.handle('audio:create-device', async () => {
+      return { success: true, message: 'Audio system will be integrated in future tasks' };
+    });
+
+    ipcMain.handle('audio:start-streaming', async () => {
+      return { success: true, message: 'Audio streaming will be integrated in future tasks' };
+    });
+
+    ipcMain.handle('audio:stop-streaming', async () => {
+      return { success: true, message: 'Audio streaming will be integrated in future tasks' };
+    });
+
+    ipcMain.handle('audio:get-device-info', () => {
+      return {
+        virtualDevice: false,
+        sampleRate: 48000,
+        channels: 1,
+        bufferSize: 256
+      };
+    });
+
+    ipcMain.handle('audio:get-performance-metrics', () => {
+      return {
+        cpuUsage: 0,
+        memoryUsage: 0,
+        latency: 0,
+        isStreaming: false
+      };
+    });
+
+    ipcMain.handle('audio:test-device', async () => {
+      return true;
+    });
+
+    ipcMain.handle('audio:shutdown', async () => {
+      return { success: true };
     });
   }
 
@@ -182,18 +122,7 @@ class OyemeBienApp {
 
     // Handle app quit
     app.on('before-quit', async () => {
-      if (this.audioManager) {
-        await this.audioManager.shutdown();
-      }
-    });
-
-    // Handle system sleep/wake
-    app.on('will-quit', async (event) => {
-      if (this.audioManager) {
-        event.preventDefault();
-        await this.audioManager.shutdown();
-        app.quit();
-      }
+      console.log('Application shutting down...');
     });
   }
 
