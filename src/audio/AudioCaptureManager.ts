@@ -10,14 +10,18 @@ import {
   DeviceInfo,
   AudioBuffer,
   AudioCallback,
-  PerformanceMetrics
+  PerformanceMetrics,
+  VolumeNormalizationConfig,
+  VolumeStats
 } from './types';
 import { AudioBufferManager, BufferManagerConfig } from './AudioBufferManager';
+import { VolumeNormalizer } from './VolumeNormalizer';
 
 export interface AudioCaptureConfig extends AudioDeviceConfig {
   deviceId?: string;
   enableMonitoring?: boolean;
   latencyTarget?: number; // ms
+  volumeNormalization?: Partial<VolumeNormalizationConfig>; // Volume normalization settings
 }
 
 export interface CaptureSession {
@@ -48,6 +52,9 @@ export class AudioCaptureManager extends EventEmitter {
 
   // Enhanced buffer management system (AUD-003)
   private bufferManager: AudioBufferManager;
+
+  // Volume normalization system (AUD-004)
+  private volumeNormalizer: VolumeNormalizer;
 
   constructor(config: AudioCaptureConfig) {
     super();
@@ -83,6 +90,44 @@ export class AudioCaptureManager extends EventEmitter {
 
     this.bufferManager = new AudioBufferManager(bufferConfig);
     this.setupBufferManagerEvents();
+
+    // Initialize volume normalization system
+    const volumeConfig: VolumeNormalizationConfig = {
+      enabled: true,
+      targetLevel: -12, // dBFS
+      compressionRatio: 3.0,
+      attackTime: 10, // ms
+      releaseTime: 100, // ms
+      lookAheadTime: 10, // ms
+      kneeWidth: 2, // dB
+      enableMultiband: true,
+      sideChainHighPass: 80, // Hz
+      ...this.config.volumeNormalization
+    };
+
+    this.volumeNormalizer = new VolumeNormalizer(
+      this.config.sampleRate,
+      this.config.channelCount,
+      volumeConfig
+    );
+    this.setupVolumeNormalizerEvents();
+  }
+
+  /**
+   * Set up volume normalizer event handlers
+   */
+  private setupVolumeNormalizerEvents(): void {
+    this.volumeNormalizer.on('processed', (stats) => {
+      this.emit('volume-processed', stats);
+    });
+
+    this.volumeNormalizer.on('config-updated', (config) => {
+      this.emit('volume-config-updated', config);
+    });
+
+    this.volumeNormalizer.on('enabled-changed', (enabled) => {
+      this.emit('volume-enabled-changed', enabled);
+    });
   }
 
   /**
@@ -385,16 +430,22 @@ export class AudioCaptureManager extends EventEmitter {
           // Copy input to output for monitoring
           outputData.set(inputData);
 
-          // Store in enhanced buffer management system
-          const timestamp = performance.now();
-          this.bufferManager.writeBuffer(inputData, timestamp);
+          // Apply volume normalization to input data
+          const normalizedData = this.volumeNormalizer.processBuffer(inputData);
 
-          // Create audio buffer object
+          // Store normalized data in enhanced buffer management system
+          const timestamp = performance.now();
+          this.bufferManager.writeBuffer(normalizedData, timestamp);
+
+          // Update output with normalized data for monitoring
+          outputData.set(normalizedData);
+
+          // Create audio buffer object with normalized data
           const audioBuffer: AudioBuffer = {
-            data: new Float32Array(inputData),
+            data: new Float32Array(normalizedData),
             sampleRate: inputBuffer.sampleRate,
             channels: inputBuffer.numberOfChannels,
-            frameCount: inputData.length,
+            frameCount: normalizedData.length,
             timestamp: Date.now()
           };
 
@@ -474,6 +525,41 @@ export class AudioCaptureManager extends EventEmitter {
    */
   getCurrentBufferSize(): number {
     return this.bufferManager.getBufferSize();
+  }
+
+  /**
+   * Get volume normalization statistics
+   */
+  getVolumeStats(): VolumeStats {
+    return this.volumeNormalizer.getStats();
+  }
+
+  /**
+   * Update volume normalization configuration
+   */
+  updateVolumeConfig(config: Partial<VolumeNormalizationConfig>): void {
+    this.volumeNormalizer.updateConfig(config);
+  }
+
+  /**
+   * Get volume normalization configuration
+   */
+  getVolumeConfig(): VolumeNormalizationConfig {
+    return this.volumeNormalizer.getConfig();
+  }
+
+  /**
+   * Enable/disable volume normalization
+   */
+  setVolumeNormalizationEnabled(enabled: boolean): void {
+    this.volumeNormalizer.setEnabled(enabled);
+  }
+
+  /**
+   * Check if volume normalization is enabled
+   */
+  isVolumeNormalizationEnabled(): boolean {
+    return this.volumeNormalizer.isEnabled();
   }
 
   /**

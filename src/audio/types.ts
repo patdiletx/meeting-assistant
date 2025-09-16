@@ -167,3 +167,51 @@ export interface BufferManagementEvent {
   index: number;
   channelCount: number;
 }
+
+// Volume Normalization Types (AUD-004)
+
+export interface VolumeNormalizationConfig {
+  enabled: boolean;
+  targetLevel: number; // dBFS (-12 to -6)
+  compressionRatio: number; // 2:1 to 6:1
+  attackTime: number; // ms (5-20)
+  releaseTime: number; // ms (50-200)
+  lookAheadTime: number; // ms for limiting (5-20)
+  kneeWidth: number; // dB for soft knee (1-10)
+  enableMultiband: boolean; // Enable 3-band compression
+  sideChainHighPass: number; // Hz for avoiding pumping on low frequencies
+}
+
+export interface VolumeStats {
+  inputLevel: number; // dBFS
+  outputLevel: number; // dBFS
+  gainReduction: number; // dB
+  makeupGain: number; // dB
+  compressionRatio: number;
+  peakLevel: number; // dBFS
+  rmsLevel: number; // dBFS
+  dynamicRange: number; // dB
+}
+
+// Noise Gate Types (AUD-005)
+
+export interface NoiseGateConfig {
+  enabled: boolean;
+  threshold: number; // dBFS - level below which gate closes (-60 to -20)
+  ratio: number; // Gating ratio (1:10 to 1:100, where 1:100 = full gate)
+  attackTime: number; // ms - time to open gate (1-50)
+  releaseTime: number; // ms - time to close gate (50-1000)
+  holdTime: number; // ms - minimum time gate stays open (10-500)
+  hysteresis: number; // dB - difference between open/close thresholds (1-6)
+  lookAheadTime: number; // ms - look-ahead for smooth transitions (0-20)
+  smoothingEnabled: boolean; // Enable attack/release smoothing
+}
+
+export interface NoiseGateStats {
+  inputLevel: number; // dBFS
+  outputLevel: number; // dBFS
+  gateState: 'open' | 'closed' | 'opening' | 'closing';
+  gateReduction: number; // dB of attenuation applied
+  activationCount: number; // Number of times gate has opened
+  holdTimeRemaining: number; // ms remaining in hold period
+}
