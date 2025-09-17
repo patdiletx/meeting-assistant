@@ -14,6 +14,8 @@ export declare class LinuxVirtualDevice extends VirtualAudioDevice {
     private useJack;
     private captureManager;
     private captureSession;
+    private deviceRegistry;
+    private registeredDeviceId;
     constructor(config: AudioDeviceConfig);
     initialize(): Promise<DeviceHandle>;
     startStreaming(callback: AudioCallback): Promise<void>;

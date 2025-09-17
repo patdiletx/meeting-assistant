@@ -9,12 +9,14 @@ import {
   AudioDeviceConfig,
   VirtualDeviceProperties,
   DeviceInfo,
+  ExtendedDeviceInfo,
   AudioCallback,
   DeviceHandle,
   AudioBuffer
 } from '../types';
 import { WindowsWASAPI, WASAPIConfig, WASAPISession } from './native/WindowsWASAPI';
 import { AudioCaptureManager, AudioCaptureConfig, CaptureSession } from '../AudioCaptureManager';
+import { DeviceRegistry } from '../DeviceRegistry';
 
 export class WindowsVirtualDevice extends VirtualAudioDevice {
   private wasapi: WindowsWASAPI | null = null;
@@ -23,9 +25,13 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
   private deviceProperties: VirtualDeviceProperties;
   private captureManager: AudioCaptureManager | null = null;
   private captureSession: CaptureSession | null = null;
+  private deviceRegistry: DeviceRegistry;
+  private registeredDeviceId: string | null = null;
 
   constructor(config: AudioDeviceConfig) {
     super(config);
+
+    this.deviceRegistry = DeviceRegistry.getInstance();
 
     this.deviceProperties = {
       name: 'OyemeBien Microphone',
@@ -70,11 +76,16 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
         nativeHandle: this.session
       };
 
+      // Associate device handle with registry
+      if (this.registeredDeviceId) {
+        this.deviceRegistry.setDeviceHandle(this.registeredDeviceId, this.deviceHandle);
+      }
+
       // Set up WASAPI event handlers
       this.setupWASAPIEventHandlers();
 
-      // Register virtual device with Windows Audio System
-      await this.registerVirtualDevice();
+      // Register virtual device with Windows Audio System via DeviceRegistry
+      this.registeredDeviceId = await this.deviceRegistry.registerDevice(this.deviceProperties);
 
       // Initialize audio capture manager for input capture
       await this.initializeCaptureManager();
@@ -210,8 +221,11 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
         await this.stopStreaming();
       }
 
-      // Unregister virtual device
-      await this.unregisterVirtualDevice();
+      // Unregister virtual device from registry
+      if (this.registeredDeviceId) {
+        await this.deviceRegistry.unregisterDevice(this.registeredDeviceId);
+        this.registeredDeviceId = null;
+      }
 
       // Clean up capture manager
       if (this.captureManager) {
@@ -252,6 +266,13 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
 
   setDeviceProperties(properties: Partial<VirtualDeviceProperties>): void {
     this.deviceProperties = { ...this.deviceProperties, ...properties };
+
+    // Update properties in registry
+    if (this.registeredDeviceId) {
+      this.deviceRegistry.updateDeviceProperties(this.registeredDeviceId, properties)
+        .catch(error => this.emit('device-error', error));
+    }
+
     this.emit('properties-updated', this.deviceProperties);
   }
 
@@ -318,30 +339,6 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
     });
   }
 
-  private async registerVirtualDevice(): Promise<void> {
-    // Register the virtual device with Windows Audio System
-    // This would involve creating registry entries or using Windows Audio APIs
-
-    return new Promise((resolve, reject) => {
-      try {
-        // Simulated device registration
-        setTimeout(() => {
-          resolve();
-        }, 10);
-      } catch (error) {
-        reject(error);
-      }
-    });
-  }
-
-  private async unregisterVirtualDevice(): Promise<void> {
-    // Unregister the virtual device
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve();
-      }, 10);
-    });
-  }
 
   private async initializeCaptureManager(): Promise<void> {
     try {
@@ -436,25 +433,20 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
   static async getAvailableInputDevices(): Promise<DeviceInfo[]> {
     // Create temporary capture manager to enumerate devices
     const tempCaptureManager = AudioCaptureManager.create();
+    const deviceRegistry = DeviceRegistry.getInstance();
 
     try {
-      const devices = await tempCaptureManager.getAvailableInputDevices();
+      const physicalDevices = await tempCaptureManager.getAvailableInputDevices();
+      const virtualDevices = deviceRegistry.getRegisteredDevices();
 
-      // Add virtual device to the list
-      devices.push({
-        id: 'oyemebien-virtual',
-        name: 'OyemeBien Microphone',
-        manufacturer: 'OyemeBien',
-        sampleRate: 48000,
-        channelCount: 1,
-        isVirtual: true,
-        isActive: false
-      });
+      // Combine physical and virtual devices
+      return [...physicalDevices, ...virtualDevices];
 
-      return devices;
     } catch (error) {
       // Fallback to default devices if enumeration fails
-      return [
+      const virtualDevices = deviceRegistry.getRegisteredDevices();
+
+      const defaultDevices: DeviceInfo[] = [
         {
           id: 'default-input',
           name: 'Default Microphone',
@@ -463,17 +455,30 @@ export class WindowsVirtualDevice extends VirtualAudioDevice {
           channelCount: 1,
           isVirtual: false,
           isActive: true
-        },
-        {
-          id: 'oyemebien-virtual',
-          name: 'OyemeBien Microphone',
-          manufacturer: 'OyemeBien',
-          sampleRate: 48000,
-          channelCount: 1,
-          isVirtual: true,
-          isActive: false
         }
       ];
+
+      return [...defaultDevices, ...virtualDevices];
     }
+  }
+
+  /**
+   * Get extended device information for all available devices
+   */
+  static async getExtendedDeviceInfo(): Promise<ExtendedDeviceInfo[]> {
+    const deviceRegistry = DeviceRegistry.getInstance();
+    const deviceInfos: ExtendedDeviceInfo[] = [];
+
+    // Get all registered virtual devices with extended info
+    const registeredDevices = deviceRegistry.getRegisteredDevices();
+
+    for (const device of registeredDevices) {
+      const extendedInfo = deviceRegistry.getExtendedDeviceInfo(device.id);
+      if (extendedInfo) {
+        deviceInfos.push(extendedInfo);
+      }
+    }
+
+    return deviceInfos;
   }
 }

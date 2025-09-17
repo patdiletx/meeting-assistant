@@ -14,6 +14,7 @@ import {
   AudioBuffer
 } from '../types';
 import { AudioCaptureManager, AudioCaptureConfig, CaptureSession } from '../AudioCaptureManager';
+import { DeviceRegistry } from '../DeviceRegistry';
 
 interface CoreAudioSession {
   sessionId: string;
@@ -30,9 +31,13 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
   private audioBuffers: AudioBuffer[] = [];
   private captureManager: AudioCaptureManager | null = null;
   private captureSession: CaptureSession | null = null;
+  private deviceRegistry: DeviceRegistry;
+  private registeredDeviceId: string | null = null;
 
   constructor(config: AudioDeviceConfig) {
     super(config);
+
+    this.deviceRegistry = DeviceRegistry.getInstance();
 
     this.deviceProperties = {
       name: 'OyemeBien Microphone',
@@ -65,8 +70,13 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
         nativeHandle: this.session
       };
 
-      // Register virtual device with Core Audio
-      await this.registerVirtualDevice();
+      // Register virtual device with macOS Audio System via DeviceRegistry
+      this.registeredDeviceId = await this.deviceRegistry.registerDevice(this.deviceProperties);
+
+      // Associate device handle with registry
+      if (this.registeredDeviceId) {
+        this.deviceRegistry.setDeviceHandle(this.registeredDeviceId, this.deviceHandle);
+      }
 
       // Initialize audio capture manager for input capture
       await this.initializeCaptureManager();
@@ -207,8 +217,11 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
         await this.stopStreaming();
       }
 
-      // Unregister virtual device
-      await this.unregisterVirtualDevice();
+      // Unregister virtual device from registry
+      if (this.registeredDeviceId) {
+        await this.deviceRegistry.unregisterDevice(this.registeredDeviceId);
+        this.registeredDeviceId = null;
+      }
 
       // Clean up capture manager
       if (this.captureManager) {
@@ -335,32 +348,6 @@ export class MacOSVirtualDevice extends VirtualAudioDevice {
     });
   }
 
-  private async registerVirtualDevice(): Promise<void> {
-    // Register the virtual device with Core Audio
-    return new Promise((resolve, reject) => {
-      try {
-        // In real implementation, this would involve:
-        // - Creating audio device plugin
-        // - Registering with HAL (Hardware Abstraction Layer)
-        // - Setting device properties
-
-        setTimeout(() => {
-          resolve();
-        }, 10);
-      } catch (error) {
-        reject(error);
-      }
-    });
-  }
-
-  private async unregisterVirtualDevice(): Promise<void> {
-    // Unregister the virtual device
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve();
-      }, 10);
-    });
-  }
 
   private async startCoreAudioStreaming(): Promise<void> {
     if (!this.session) {

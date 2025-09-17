@@ -13,6 +13,8 @@ export declare class MacOSVirtualDevice extends VirtualAudioDevice {
     private audioBuffers;
     private captureManager;
     private captureSession;
+    private deviceRegistry;
+    private registeredDeviceId;
     constructor(config: AudioDeviceConfig);
     initialize(): Promise<DeviceHandle>;
     startStreaming(callback: AudioCallback): Promise<void>;
@@ -24,8 +26,6 @@ export declare class MacOSVirtualDevice extends VirtualAudioDevice {
     private requestMicrophonePermissions;
     private createCoreAudioSession;
     private destroyCoreAudioSession;
-    private registerVirtualDevice;
-    private unregisterVirtualDevice;
     private startCoreAudioStreaming;
     private stopCoreAudioStreaming;
     private createAudioStreamFormat;

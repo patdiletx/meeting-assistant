@@ -14,6 +14,7 @@ import {
   AudioBuffer
 } from '../types';
 import { AudioCaptureManager, AudioCaptureConfig, CaptureSession } from '../AudioCaptureManager';
+import { DeviceRegistry } from '../DeviceRegistry';
 
 interface LinuxAudioSession {
   sessionId: string;
@@ -32,9 +33,13 @@ export class LinuxVirtualDevice extends VirtualAudioDevice {
   private useJack = false;
   private captureManager: AudioCaptureManager | null = null;
   private captureSession: CaptureSession | null = null;
+  private deviceRegistry: DeviceRegistry;
+  private registeredDeviceId: string | null = null;
 
   constructor(config: AudioDeviceConfig) {
     super(config);
+
+    this.deviceRegistry = DeviceRegistry.getInstance();
 
     this.deviceProperties = {
       name: 'OyemeBien Microphone',

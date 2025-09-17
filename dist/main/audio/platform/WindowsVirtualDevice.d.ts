@@ -4,7 +4,7 @@
  * Based on AUDIO_PROCESSING.md section 4.1
  */
 import { VirtualAudioDevice } from '../VirtualAudioDevice';
-import { AudioDeviceConfig, VirtualDeviceProperties, DeviceInfo, AudioCallback, DeviceHandle } from '../types';
+import { AudioDeviceConfig, VirtualDeviceProperties, DeviceInfo, ExtendedDeviceInfo, AudioCallback, DeviceHandle } from '../types';
 import { CaptureSession } from '../AudioCaptureManager';
 export declare class WindowsVirtualDevice extends VirtualAudioDevice {
     private wasapi;
@@ -13,6 +13,8 @@ export declare class WindowsVirtualDevice extends VirtualAudioDevice {
     private deviceProperties;
     private captureManager;
     private captureSession;
+    private deviceRegistry;
+    private registeredDeviceId;
     constructor(config: AudioDeviceConfig);
     initialize(): Promise<DeviceHandle>;
     startStreaming(callback: AudioCallback): Promise<void>;
@@ -23,8 +25,6 @@ export declare class WindowsVirtualDevice extends VirtualAudioDevice {
     setDeviceProperties(properties: Partial<VirtualDeviceProperties>): void;
     private requestMicrophonePermissions;
     private setupWASAPIEventHandlers;
-    private registerVirtualDevice;
-    private unregisterVirtualDevice;
     private initializeCaptureManager;
     private processAudioLoop;
     /**
@@ -39,4 +39,8 @@ export declare class WindowsVirtualDevice extends VirtualAudioDevice {
      * Static method to get available input devices on Windows
      */
     static getAvailableInputDevices(): Promise<DeviceInfo[]>;
+    /**
+     * Get extended device information for all available devices
+     */
+    static getExtendedDeviceInfo(): Promise<ExtendedDeviceInfo[]>;
 }

@@ -42,6 +42,7 @@ exports.WindowsVirtualDevice = void 0;
 const VirtualAudioDevice_1 = require("../VirtualAudioDevice");
 const WindowsWASAPI_1 = require("./native/WindowsWASAPI");
 const AudioCaptureManager_1 = require("../AudioCaptureManager");
+const DeviceRegistry_1 = require("../DeviceRegistry");
 class WindowsVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
     constructor(config) {
         super(config);
@@ -50,6 +51,8 @@ class WindowsVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
         this.processingInterval = null;
         this.captureManager = null;
         this.captureSession = null;
+        this.registeredDeviceId = null;
+        this.deviceRegistry = DeviceRegistry_1.DeviceRegistry.getInstance();
         this.deviceProperties = {
             name: 'OyemeBien Microphone',
             manufacturer: 'OyemeBien',
@@ -86,10 +89,14 @@ class WindowsVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
                 platform: 'windows',
                 nativeHandle: this.session
             };
+            // Associate device handle with registry
+            if (this.registeredDeviceId) {
+                this.deviceRegistry.setDeviceHandle(this.registeredDeviceId, this.deviceHandle);
+            }
             // Set up WASAPI event handlers
             this.setupWASAPIEventHandlers();
-            // Register virtual device with Windows Audio System
-            await this.registerVirtualDevice();
+            // Register virtual device with Windows Audio System via DeviceRegistry
+            this.registeredDeviceId = await this.deviceRegistry.registerDevice(this.deviceProperties);
             // Initialize audio capture manager for input capture
             await this.initializeCaptureManager();
             this.emit('device-initialized', this.deviceHandle);
@@ -191,8 +198,11 @@ class WindowsVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
             if (this.isStreaming) {
                 await this.stopStreaming();
             }
-            // Unregister virtual device
-            await this.unregisterVirtualDevice();
+            // Unregister virtual device from registry
+            if (this.registeredDeviceId) {
+                await this.deviceRegistry.unregisterDevice(this.registeredDeviceId);
+                this.registeredDeviceId = null;
+            }
             // Clean up capture manager
             if (this.captureManager) {
                 if (this.captureSession) {
@@ -228,6 +238,11 @@ class WindowsVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
     }
     setDeviceProperties(properties) {
         this.deviceProperties = { ...this.deviceProperties, ...properties };
+        // Update properties in registry
+        if (this.registeredDeviceId) {
+            this.deviceRegistry.updateDeviceProperties(this.registeredDeviceId, properties)
+                .catch(error => this.emit('device-error', error));
+        }
         this.emit('properties-updated', this.deviceProperties);
     }
     // Private Windows-specific implementation methods
@@ -279,29 +294,6 @@ class WindowsVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
         });
         this.wasapi.on('devices-enumerated', (devices) => {
             this.emit('devices-enumerated', devices);
-        });
-    }
-    async registerVirtualDevice() {
-        // Register the virtual device with Windows Audio System
-        // This would involve creating registry entries or using Windows Audio APIs
-        return new Promise((resolve, reject) => {
-            try {
-                // Simulated device registration
-                setTimeout(() => {
-                    resolve();
-                }, 10);
-            }
-            catch (error) {
-                reject(error);
-            }
-        });
-    }
-    async unregisterVirtualDevice() {
-        // Unregister the virtual device
-        return new Promise((resolve) => {
-            setTimeout(() => {
-                resolve();
-            }, 10);
         });
     }
     async initializeCaptureManager() {
@@ -383,23 +375,17 @@ class WindowsVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
     static async getAvailableInputDevices() {
         // Create temporary capture manager to enumerate devices
         const tempCaptureManager = AudioCaptureManager_1.AudioCaptureManager.create();
+        const deviceRegistry = DeviceRegistry_1.DeviceRegistry.getInstance();
         try {
-            const devices = await tempCaptureManager.getAvailableInputDevices();
-            // Add virtual device to the list
-            devices.push({
-                id: 'oyemebien-virtual',
-                name: 'OyemeBien Microphone',
-                manufacturer: 'OyemeBien',
-                sampleRate: 48000,
-                channelCount: 1,
-                isVirtual: true,
-                isActive: false
-            });
-            return devices;
+            const physicalDevices = await tempCaptureManager.getAvailableInputDevices();
+            const virtualDevices = deviceRegistry.getRegisteredDevices();
+            // Combine physical and virtual devices
+            return [...physicalDevices, ...virtualDevices];
         }
         catch (error) {
             // Fallback to default devices if enumeration fails
-            return [
+            const virtualDevices = deviceRegistry.getRegisteredDevices();
+            const defaultDevices = [
                 {
                     id: 'default-input',
                     name: 'Default Microphone',
@@ -408,18 +394,26 @@ class WindowsVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
                     channelCount: 1,
                     isVirtual: false,
                     isActive: true
-                },
-                {
-                    id: 'oyemebien-virtual',
-                    name: 'OyemeBien Microphone',
-                    manufacturer: 'OyemeBien',
-                    sampleRate: 48000,
-                    channelCount: 1,
-                    isVirtual: true,
-                    isActive: false
                 }
             ];
+            return [...defaultDevices, ...virtualDevices];
         }
+    }
+    /**
+     * Get extended device information for all available devices
+     */
+    static async getExtendedDeviceInfo() {
+        const deviceRegistry = DeviceRegistry_1.DeviceRegistry.getInstance();
+        const deviceInfos = [];
+        // Get all registered virtual devices with extended info
+        const registeredDevices = deviceRegistry.getRegisteredDevices();
+        for (const device of registeredDevices) {
+            const extendedInfo = deviceRegistry.getExtendedDeviceInfo(device.id);
+            if (extendedInfo) {
+                deviceInfos.push(extendedInfo);
+            }
+        }
+        return deviceInfos;
     }
 }
 exports.WindowsVirtualDevice = WindowsVirtualDevice;

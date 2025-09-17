@@ -8,6 +8,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.LinuxVirtualDevice = void 0;
 const VirtualAudioDevice_1 = require("../VirtualAudioDevice");
 const AudioCaptureManager_1 = require("../AudioCaptureManager");
+const DeviceRegistry_1 = require("../DeviceRegistry");
 class LinuxVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
     constructor(config) {
         super(config);
@@ -17,6 +18,8 @@ class LinuxVirtualDevice extends VirtualAudioDevice_1.VirtualAudioDevice {
         this.useJack = false;
         this.captureManager = null;
         this.captureSession = null;
+        this.registeredDeviceId = null;
+        this.deviceRegistry = DeviceRegistry_1.DeviceRegistry.getInstance();
         this.deviceProperties = {
             name: 'OyemeBien Microphone',
             manufacturer: 'OyemeBien',
