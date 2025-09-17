@@ -29,7 +29,7 @@ declare const audioAPI: {
     onAudioDataUpdate: (callback: (audioData: any) => void) => void;
     removeAllListeners: (channel: string) => void;
     on: (channel: string, callback: (...args: any[]) => void) => void;
-    off: (channel: string, callback: (...args: any[]) => void) => void;
+    off: (channel: string, callback?: (...args: any[]) => void) => void;
 };
 declare const permissionsAPI: {
     checkMicrophone: () => Promise<any>;

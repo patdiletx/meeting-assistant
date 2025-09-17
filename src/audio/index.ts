@@ -15,12 +15,14 @@ export { NoiseReduction } from './NoiseReduction';
 export { EchoCancellation } from './EchoCancellation';
 export { PacketLossDetection } from './PacketLossDetection';
 export { AudioQualityScoring } from './AudioQualityScoring';
+export { TranscriptionService } from './TranscriptionService';
 
 // Configuration managers
 export { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
 export { EchoCancellationConfigManager } from './config/EchoCancellationConfig';
 export { PacketLossConfigManager } from './config/PacketLossConfig';
 export { DynamicRangeCompressionConfigManager } from './config/DynamicRangeCompressionConfig';
+export { TranscriptionConfigManager } from './config/TranscriptionConfig';
 
 // WebAssembly modules
 export { RNNoiseWASMWrapper } from './wasm/rnnoise-wrapper';

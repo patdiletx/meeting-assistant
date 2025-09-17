@@ -4,7 +4,7 @@
  * Implements AUD-002 specifications from AUDIO_PROCESSING.md
  */
 import { EventEmitter } from 'events';
-import { AudioDeviceConfig, DeviceInfo, AudioBuffer, PerformanceMetrics, VolumeNormalizationConfig, VolumeStats, NoiseReductionConfig, NoiseReductionStats, EchoCancellationConfig, EchoCancellationStats } from './types';
+import { AudioDeviceConfig, DeviceInfo, AudioBuffer, PerformanceMetrics, VolumeNormalizationConfig, VolumeStats, NoiseReductionConfig, NoiseReductionStats, EchoCancellationConfig, EchoCancellationStats, TranscriptionConfig, TranscriptionStats } from './types';
 export interface AudioCaptureConfig extends AudioDeviceConfig {
     deviceId?: string;
     enableMonitoring?: boolean;
@@ -12,6 +12,7 @@ export interface AudioCaptureConfig extends AudioDeviceConfig {
     volumeNormalization?: Partial<VolumeNormalizationConfig>;
     noiseReduction?: Partial<NoiseReductionConfig>;
     echoCancellation?: Partial<EchoCancellationConfig>;
+    transcription?: Partial<TranscriptionConfig>;
 }
 export interface CaptureSession {
     id: string;
@@ -40,6 +41,7 @@ export declare class AudioCaptureManager extends EventEmitter {
     private volumeNormalizer;
     private noiseReduction;
     private echoCancellation;
+    private transcriptionService;
     constructor(config: AudioCaptureConfig);
     /**
      * Set up volume normalizer event handlers
@@ -53,6 +55,10 @@ export declare class AudioCaptureManager extends EventEmitter {
      * Set up echo cancellation event handlers
      */
     private setupEchoCancellationEvents;
+    /**
+     * Set up transcription service event handlers
+     */
+    private setupTranscriptionEvents;
     /**
      * Set up buffer manager event handlers
      */
@@ -180,6 +186,42 @@ export declare class AudioCaptureManager extends EventEmitter {
      * Get echo cancellation processing latency
      */
     getEchoCancellationLatency(): number;
+    /**
+     * Process audio buffer for transcription
+     */
+    private processTranscription;
+    /**
+     * Initialize the transcription service
+     */
+    initializeTranscription(): Promise<void>;
+    /**
+     * Enable or disable transcription
+     */
+    setTranscriptionEnabled(enabled: boolean): void;
+    /**
+     * Check if transcription is enabled
+     */
+    isTranscriptionEnabled(): boolean;
+    /**
+     * Update transcription configuration
+     */
+    updateTranscriptionConfig(config: Partial<TranscriptionConfig>): void;
+    /**
+     * Get transcription statistics
+     */
+    getTranscriptionStats(): TranscriptionStats;
+    /**
+     * Flush transcription buffer (force process current audio)
+     */
+    flushTranscription(): Promise<void>;
+    /**
+     * Clear transcription buffer
+     */
+    clearTranscriptionBuffer(): void;
+    /**
+     * Shutdown transcription service
+     */
+    shutdownTranscription(): Promise<void>;
     /**
      * Get current configuration
      */

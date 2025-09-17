@@ -336,3 +336,67 @@ export interface DynamicRangeStats extends VolumeStats {
   crossoverFrequencies: number[]; // Current adaptive crossover points
   bandEnergies: number[]; // Energy levels per band
 }
+
+// Transcription Types (AI-001)
+
+export interface TranscriptionConfig {
+  enabled: boolean;
+  model: 'tiny' | 'base' | 'small' | 'medium' | 'large';
+  language?: string; // Auto-detect if not specified
+  bufferDuration: number; // ms of audio to buffer before processing (default: 3000)
+  realTimeTranscription: boolean; // Enable streaming transcription
+  confidence: number; // Minimum confidence threshold (0.0-1.0)
+  punctuation: boolean; // Enable automatic punctuation
+  timestamps: boolean; // Include word-level timestamps
+}
+
+export interface TranscriptionSegment {
+  id: string;
+  text: string;
+  start: number; // Start time in seconds
+  end: number; // End time in seconds
+  confidence: number; // Confidence score (0.0-1.0)
+  words?: TranscriptionWord[]; // Word-level details if enabled
+}
+
+export interface TranscriptionWord {
+  word: string;
+  start: number; // Start time in seconds
+  end: number; // End time in seconds
+  confidence: number; // Confidence score (0.0-1.0)
+}
+
+export interface TranscriptionResult {
+  segments: TranscriptionSegment[];
+  language: string; // Detected or specified language
+  languageConfidence: number; // Language detection confidence
+  processingTime: number; // Time taken to process (ms)
+  audioLength: number; // Length of processed audio (ms)
+}
+
+export interface TranscriptionStats {
+  totalSegments: number;
+  averageConfidence: number;
+  processingLatency: number; // ms
+  wordsPerMinute: number;
+  languageDetected: string;
+  modelLoaded: boolean;
+  isProcessing: boolean;
+  bufferStatus: 'empty' | 'filling' | 'ready' | 'processing';
+}
+
+export interface SpeakerProfile {
+  id: string;
+  name?: string;
+  voiceCharacteristics: VoiceProfile;
+  segmentCount: number;
+  averageConfidence: number;
+  lastSeen: number; // Timestamp
+}
+
+export interface SpeakerIdentificationResult {
+  speakerId: string;
+  confidence: number; // 0.0-1.0
+  isNewSpeaker: boolean;
+  profile?: SpeakerProfile;
+}

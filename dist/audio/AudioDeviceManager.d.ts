@@ -15,8 +15,7 @@ export declare class AudioDeviceManager extends EventEmitter {
     private config;
     private currentDevice;
     private platform;
-    private performanceMonitor;
-    private performanceMetrics;
+    private performanceMonitorInstance;
     constructor(config: AudioDeviceManagerConfig);
     /**
      * Create and initialize a virtual audio device
@@ -73,8 +72,34 @@ export declare class AudioDeviceManager extends EventEmitter {
     private detectPlatform;
     private createPlatformDevice;
     private setupEventForwarding;
-    private startPerformanceMonitoring;
-    private updatePerformanceMetrics;
+    /**
+     * Get detailed performance metrics
+     */
+    getDetailedPerformanceMetrics(): import("./PerformanceMonitor").DetailedPerformanceMetrics | null;
+    /**
+     * Get performance history
+     */
+    getPerformanceHistory(): import('./PerformanceMonitor').PerformanceHistory | null;
+    /**
+     * Reset performance counters
+     */
+    resetPerformanceCounters(): void;
+    /**
+     * Report buffer underrun to performance monitor
+     */
+    reportBufferUnderrun(): void;
+    /**
+     * Report buffer overrun to performance monitor
+     */
+    reportBufferOverrun(): void;
+    /**
+     * Report dropped frame to performance monitor
+     */
+    reportDroppedFrame(): void;
+    /**
+     * Setup performance monitor event forwarding
+     */
+    private setupPerformanceMonitorEvents;
     /**
      * Static factory method for easy instantiation
      */

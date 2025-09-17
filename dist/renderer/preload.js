@@ -63,7 +63,12 @@ const audioAPI = {
         electron_1.ipcRenderer.on(channel, (_, ...args) => callback(...args));
     },
     off: (channel, callback) => {
-        electron_1.ipcRenderer.off(channel, callback);
+        if (callback) {
+            electron_1.ipcRenderer.off(channel, callback);
+        }
+        else {
+            electron_1.ipcRenderer.removeAllListeners(channel);
+        }
     }
 };
 // Permissions API for the renderer process

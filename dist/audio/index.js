@@ -18,7 +18,7 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.LinuxVirtualDevice = exports.MacOSVirtualDevice = exports.WindowsVirtualDevice = exports.RNNoiseWASMWrapper = exports.DynamicRangeCompressionConfigManager = exports.PacketLossConfigManager = exports.EchoCancellationConfigManager = exports.NoiseReductionConfigManager = exports.AudioQualityScoring = exports.PacketLossDetection = exports.EchoCancellation = exports.NoiseReduction = exports.DynamicRangeCompressor = exports.NoiseGate = exports.VolumeNormalizer = exports.AudioBufferManager = exports.AudioCaptureManager = exports.AudioDeviceManager = exports.VirtualAudioDevice = void 0;
+exports.LinuxVirtualDevice = exports.MacOSVirtualDevice = exports.WindowsVirtualDevice = exports.RNNoiseWASMWrapper = exports.TranscriptionConfigManager = exports.DynamicRangeCompressionConfigManager = exports.PacketLossConfigManager = exports.EchoCancellationConfigManager = exports.NoiseReductionConfigManager = exports.TranscriptionService = exports.AudioQualityScoring = exports.PacketLossDetection = exports.EchoCancellation = exports.NoiseReduction = exports.DynamicRangeCompressor = exports.NoiseGate = exports.VolumeNormalizer = exports.AudioBufferManager = exports.AudioCaptureManager = exports.AudioDeviceManager = exports.VirtualAudioDevice = void 0;
 // Core classes
 var VirtualAudioDevice_1 = require("./VirtualAudioDevice");
 Object.defineProperty(exports, "VirtualAudioDevice", { enumerable: true, get: function () { return VirtualAudioDevice_1.VirtualAudioDevice; } });
@@ -42,6 +42,8 @@ var PacketLossDetection_1 = require("./PacketLossDetection");
 Object.defineProperty(exports, "PacketLossDetection", { enumerable: true, get: function () { return PacketLossDetection_1.PacketLossDetection; } });
 var AudioQualityScoring_1 = require("./AudioQualityScoring");
 Object.defineProperty(exports, "AudioQualityScoring", { enumerable: true, get: function () { return AudioQualityScoring_1.AudioQualityScoring; } });
+var TranscriptionService_1 = require("./TranscriptionService");
+Object.defineProperty(exports, "TranscriptionService", { enumerable: true, get: function () { return TranscriptionService_1.TranscriptionService; } });
 // Configuration managers
 var NoiseReductionConfig_1 = require("./config/NoiseReductionConfig");
 Object.defineProperty(exports, "NoiseReductionConfigManager", { enumerable: true, get: function () { return NoiseReductionConfig_1.NoiseReductionConfigManager; } });
@@ -51,6 +53,8 @@ var PacketLossConfig_1 = require("./config/PacketLossConfig");
 Object.defineProperty(exports, "PacketLossConfigManager", { enumerable: true, get: function () { return PacketLossConfig_1.PacketLossConfigManager; } });
 var DynamicRangeCompressionConfig_1 = require("./config/DynamicRangeCompressionConfig");
 Object.defineProperty(exports, "DynamicRangeCompressionConfigManager", { enumerable: true, get: function () { return DynamicRangeCompressionConfig_1.DynamicRangeCompressionConfigManager; } });
+var TranscriptionConfig_1 = require("./config/TranscriptionConfig");
+Object.defineProperty(exports, "TranscriptionConfigManager", { enumerable: true, get: function () { return TranscriptionConfig_1.TranscriptionConfigManager; } });
 // WebAssembly modules
 var rnnoise_wrapper_1 = require("./wasm/rnnoise-wrapper");
 Object.defineProperty(exports, "RNNoiseWASMWrapper", { enumerable: true, get: function () { return rnnoise_wrapper_1.RNNoiseWASMWrapper; } });

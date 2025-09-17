@@ -12,6 +12,7 @@ const VolumeNormalizer_1 = require("./VolumeNormalizer");
 const NoiseReduction_1 = require("./NoiseReduction");
 const NoiseReductionConfig_1 = require("./config/NoiseReductionConfig");
 const EchoCancellation_1 = require("./EchoCancellation");
+const TranscriptionService_1 = require("./TranscriptionService");
 class AudioCaptureManager extends events_1.EventEmitter {
     constructor(config) {
         super();
@@ -89,6 +90,19 @@ class AudioCaptureManager extends events_1.EventEmitter {
         };
         this.echoCancellation = new EchoCancellation_1.EchoCancellation(echoCancellationConfig);
         this.setupEchoCancellationEvents();
+        // Initialize transcription system
+        const transcriptionConfig = {
+            enabled: false, // Disabled by default
+            model: 'base',
+            bufferDuration: 3000,
+            realTimeTranscription: true,
+            confidence: 0.5,
+            punctuation: true,
+            timestamps: true,
+            ...this.config.transcription
+        };
+        this.transcriptionService = new TranscriptionService_1.TranscriptionService(transcriptionConfig);
+        this.setupTranscriptionEvents();
     }
     /**
      * Set up volume normalizer event handlers
@@ -142,6 +156,29 @@ class AudioCaptureManager extends events_1.EventEmitter {
         });
         this.echoCancellation.on('enabledChanged', (enabled) => {
             this.emit('echo-cancellation-enabled-changed', enabled);
+        });
+    }
+    /**
+     * Set up transcription service event handlers
+     */
+    setupTranscriptionEvents() {
+        this.transcriptionService.on('segment', (segment) => {
+            this.emit('transcription-segment', segment);
+        });
+        this.transcriptionService.on('result', (result) => {
+            this.emit('transcription-result', result);
+        });
+        this.transcriptionService.on('stats', (stats) => {
+            this.emit('transcription-stats', stats);
+        });
+        this.transcriptionService.on('error', (error) => {
+            this.emit('transcription-error', error);
+        });
+        this.transcriptionService.on('model-loaded', (info) => {
+            this.emit('transcription-model-loaded', info);
+        });
+        this.transcriptionService.on('shutdown', () => {
+            this.emit('transcription-shutdown');
         });
     }
     /**
@@ -420,6 +457,8 @@ class AudioCaptureManager extends events_1.EventEmitter {
                         frameCount: normalizedData.length,
                         timestamp: Date.now()
                     };
+                    // Process audio for transcription (AI-001)
+                    this.processTranscription(audioBuffer);
                     // Call user callback
                     if (options?.onAudioData) {
                         options.onAudioData(audioBuffer);
@@ -586,6 +625,76 @@ class AudioCaptureManager extends events_1.EventEmitter {
      */
     getEchoCancellationLatency() {
         return this.echoCancellation.getLatencyMs();
+    }
+    // Transcription Service Methods (AI-001)
+    /**
+     * Process audio buffer for transcription
+     */
+    async processTranscription(audioBuffer) {
+        try {
+            await this.transcriptionService.processAudioBuffer(audioBuffer);
+        }
+        catch (error) {
+            console.error('Error processing transcription:', error);
+            this.emit('transcription-error', error);
+        }
+    }
+    /**
+     * Initialize the transcription service
+     */
+    async initializeTranscription() {
+        try {
+            await this.transcriptionService.initialize();
+        }
+        catch (error) {
+            console.error('Failed to initialize transcription service:', error);
+            this.emit('transcription-error', error);
+            throw error;
+        }
+    }
+    /**
+     * Enable or disable transcription
+     */
+    setTranscriptionEnabled(enabled) {
+        const config = this.transcriptionService.getConfig();
+        this.transcriptionService.updateConfig({ enabled });
+        console.log(`Transcription ${enabled ? 'enabled' : 'disabled'}`);
+    }
+    /**
+     * Check if transcription is enabled
+     */
+    isTranscriptionEnabled() {
+        return this.transcriptionService.getConfig().enabled;
+    }
+    /**
+     * Update transcription configuration
+     */
+    updateTranscriptionConfig(config) {
+        this.transcriptionService.updateConfig(config);
+    }
+    /**
+     * Get transcription statistics
+     */
+    getTranscriptionStats() {
+        return this.transcriptionService.getStats();
+    }
+    /**
+     * Flush transcription buffer (force process current audio)
+     */
+    async flushTranscription() {
+        await this.transcriptionService.flushBuffer();
+    }
+    /**
+     * Clear transcription buffer
+     */
+    clearTranscriptionBuffer() {
+        this.transcriptionService.clearBuffer();
+    }
+    /**
+     * Shutdown transcription service
+     */
+    async shutdownTranscription() {
+        await this.transcriptionService.shutdown();
     }
     /**
      * Get current configuration

@@ -284,3 +284,58 @@ export interface DynamicRangeStats extends VolumeStats {
     crossoverFrequencies: number[];
     bandEnergies: number[];
 }
+export interface TranscriptionConfig {
+    enabled: boolean;
+    model: 'tiny' | 'base' | 'small' | 'medium' | 'large';
+    language?: string;
+    bufferDuration: number;
+    realTimeTranscription: boolean;
+    confidence: number;
+    punctuation: boolean;
+    timestamps: boolean;
+}
+export interface TranscriptionSegment {
+    id: string;
+    text: string;
+    start: number;
+    end: number;
+    confidence: number;
+    words?: TranscriptionWord[];
+}
+export interface TranscriptionWord {
+    word: string;
+    start: number;
+    end: number;
+    confidence: number;
+}
+export interface TranscriptionResult {
+    segments: TranscriptionSegment[];
+    language: string;
+    languageConfidence: number;
+    processingTime: number;
+    audioLength: number;
+}
+export interface TranscriptionStats {
+    totalSegments: number;
+    averageConfidence: number;
+    processingLatency: number;
+    wordsPerMinute: number;
+    languageDetected: string;
+    modelLoaded: boolean;
+    isProcessing: boolean;
+    bufferStatus: 'empty' | 'filling' | 'ready' | 'processing';
+}
+export interface SpeakerProfile {
+    id: string;
+    name?: string;
+    voiceCharacteristics: VoiceProfile;
+    segmentCount: number;
+    averageConfidence: number;
+    lastSeen: number;
+}
+export interface SpeakerIdentificationResult {
+    speakerId: string;
+    confidence: number;
+    isNewSpeaker: boolean;
+    profile?: SpeakerProfile;
+}

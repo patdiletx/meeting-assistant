@@ -16,13 +16,16 @@ import {
   NoiseReductionConfig,
   NoiseReductionStats,
   EchoCancellationConfig,
-  EchoCancellationStats
+  EchoCancellationStats,
+  TranscriptionConfig,
+  TranscriptionStats
 } from './types';
 import { AudioBufferManager, BufferManagerConfig } from './AudioBufferManager';
 import { VolumeNormalizer } from './VolumeNormalizer';
 import { NoiseReduction } from './NoiseReduction';
 import { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
 import { EchoCancellation } from './EchoCancellation';
+import { TranscriptionService } from './TranscriptionService';
 
 export interface AudioCaptureConfig extends AudioDeviceConfig {
   deviceId?: string;
@@ -31,6 +34,7 @@ export interface AudioCaptureConfig extends AudioDeviceConfig {
   volumeNormalization?: Partial<VolumeNormalizationConfig>; // Volume normalization settings
   noiseReduction?: Partial<NoiseReductionConfig>; // Noise reduction settings
   echoCancellation?: Partial<EchoCancellationConfig>; // Echo cancellation settings
+  transcription?: Partial<TranscriptionConfig>; // Transcription settings
 }
 
 export interface CaptureSession {
@@ -70,6 +74,9 @@ export class AudioCaptureManager extends EventEmitter {
 
   // Echo cancellation system (ENH-002)
   private echoCancellation: EchoCancellation;
+
+  // Transcription system (AI-001)
+  private transcriptionService: TranscriptionService;
 
   constructor(config: AudioCaptureConfig) {
     super();
@@ -154,6 +161,21 @@ export class AudioCaptureManager extends EventEmitter {
 
     this.echoCancellation = new EchoCancellation(echoCancellationConfig);
     this.setupEchoCancellationEvents();
+
+    // Initialize transcription system
+    const transcriptionConfig: TranscriptionConfig = {
+      enabled: false, // Disabled by default
+      model: 'base',
+      bufferDuration: 3000,
+      realTimeTranscription: true,
+      confidence: 0.5,
+      punctuation: true,
+      timestamps: true,
+      ...this.config.transcription
+    };
+
+    this.transcriptionService = new TranscriptionService(transcriptionConfig);
+    this.setupTranscriptionEvents();
   }
 
   /**
@@ -220,6 +242,35 @@ export class AudioCaptureManager extends EventEmitter {
 
     this.echoCancellation.on('enabledChanged', (enabled) => {
       this.emit('echo-cancellation-enabled-changed', enabled);
+    });
+  }
+
+  /**
+   * Set up transcription service event handlers
+   */
+  private setupTranscriptionEvents(): void {
+    this.transcriptionService.on('segment', (segment) => {
+      this.emit('transcription-segment', segment);
+    });
+
+    this.transcriptionService.on('result', (result) => {
+      this.emit('transcription-result', result);
+    });
+
+    this.transcriptionService.on('stats', (stats) => {
+      this.emit('transcription-stats', stats);
+    });
+
+    this.transcriptionService.on('error', (error) => {
+      this.emit('transcription-error', error);
+    });
+
+    this.transcriptionService.on('model-loaded', (info) => {
+      this.emit('transcription-model-loaded', info);
+    });
+
+    this.transcriptionService.on('shutdown', () => {
+      this.emit('transcription-shutdown');
     });
   }
 
@@ -571,6 +622,9 @@ export class AudioCaptureManager extends EventEmitter {
             timestamp: Date.now()
           };
 
+          // Process audio for transcription (AI-001)
+          this.processTranscription(audioBuffer);
+
           // Call user callback
           if (options?.onAudioData) {
             options.onAudioData(audioBuffer);
@@ -767,6 +821,84 @@ export class AudioCaptureManager extends EventEmitter {
    */
   getEchoCancellationLatency(): number {
     return this.echoCancellation.getLatencyMs();
+  }
+
+  // Transcription Service Methods (AI-001)
+
+  /**
+   * Process audio buffer for transcription
+   */
+  private async processTranscription(audioBuffer: AudioBuffer): Promise<void> {
+    try {
+      await this.transcriptionService.processAudioBuffer(audioBuffer);
+    } catch (error) {
+      console.error('Error processing transcription:', error);
+      this.emit('transcription-error', error);
+    }
+  }
+
+  /**
+   * Initialize the transcription service
+   */
+  async initializeTranscription(): Promise<void> {
+    try {
+      await this.transcriptionService.initialize();
+    } catch (error) {
+      console.error('Failed to initialize transcription service:', error);
+      this.emit('transcription-error', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Enable or disable transcription
+   */
+  setTranscriptionEnabled(enabled: boolean): void {
+    const config = this.transcriptionService.getConfig();
+    this.transcriptionService.updateConfig({ enabled });
+    console.log(`Transcription ${enabled ? 'enabled' : 'disabled'}`);
+  }
+
+  /**
+   * Check if transcription is enabled
+   */
+  isTranscriptionEnabled(): boolean {
+    return this.transcriptionService.getConfig().enabled;
+  }
+
+  /**
+   * Update transcription configuration
+   */
+  updateTranscriptionConfig(config: Partial<TranscriptionConfig>): void {
+    this.transcriptionService.updateConfig(config);
+  }
+
+  /**
+   * Get transcription statistics
+   */
+  getTranscriptionStats(): TranscriptionStats {
+    return this.transcriptionService.getStats();
+  }
+
+  /**
+   * Flush transcription buffer (force process current audio)
+   */
+  async flushTranscription(): Promise<void> {
+    await this.transcriptionService.flushBuffer();
+  }
+
+  /**
+   * Clear transcription buffer
+   */
+  clearTranscriptionBuffer(): void {
+    this.transcriptionService.clearBuffer();
+  }
+
+  /**
+   * Shutdown transcription service
+   */
+  async shutdownTranscription(): Promise<void> {
+    await this.transcriptionService.shutdown();
   }
 
   /**

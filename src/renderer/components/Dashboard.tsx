@@ -7,7 +7,8 @@ import LiveMetrics from './LiveMetrics';
 import EnhancementActivityLog from './EnhancementActivityLog';
 import SettingsPanel from './SettingsPanel';
 import AudioVisualizer from './AudioVisualizer';
-import { AudioProblem, ProblemDetectionResult } from '../../audio/types';
+import TranscriptionDisplay from './TranscriptionDisplay';
+import { AudioProblem, ProblemDetectionResult, TranscriptionSegment, TranscriptionStats, TranscriptionConfig } from '../../audio/types';
 
 interface DashboardProps {
   // Status
@@ -25,6 +26,11 @@ interface DashboardProps {
   audioData: Float32Array | null;
   sampleRate: number;
 
+  // Transcription data (AI-001)
+  transcriptionSegments: TranscriptionSegment[];
+  transcriptionStats: TranscriptionStats | null;
+  transcriptionConfig: TranscriptionConfig | null;
+
   // Control handlers
   onCreateDevice: () => Promise<void>;
   onStartStreaming: () => Promise<void>;
@@ -32,6 +38,11 @@ interface DashboardProps {
   onTestDevice: () => Promise<void>;
   onClearError: () => void;
   onResetPerformanceCounters?: () => Promise<void>;
+
+  // Transcription handlers
+  onToggleTranscription?: (enabled: boolean) => void;
+  onUpdateTranscriptionConfig?: (config: Partial<TranscriptionConfig>) => void;
+  onClearTranscripts?: () => void;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
@@ -44,12 +55,18 @@ const Dashboard: React.FC<DashboardProps> = ({
   metrics,
   audioData,
   sampleRate,
+  transcriptionSegments,
+  transcriptionStats,
+  transcriptionConfig,
   onCreateDevice,
   onStartStreaming,
   onStopStreaming,
   onTestDevice,
   onClearError,
-  onResetPerformanceCounters
+  onResetPerformanceCounters,
+  onToggleTranscription,
+  onUpdateTranscriptionConfig,
+  onClearTranscripts
 }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<AudioProblem>>(new Set());
@@ -302,6 +319,19 @@ const Dashboard: React.FC<DashboardProps> = ({
             backgroundColor="#1a1a1a"
             waveformColor="#00ff88"
             spectrumColor="#0088ff"
+          />
+        </div>
+
+        {/* Transcription Display - AI-001 */}
+        <div className="dashboard-section transcription">
+          <TranscriptionDisplay
+            segments={transcriptionSegments}
+            stats={transcriptionStats}
+            config={transcriptionConfig}
+            isActive={isStreaming}
+            onToggleTranscription={onToggleTranscription}
+            onUpdateConfig={onUpdateTranscriptionConfig}
+            onClearTranscripts={onClearTranscripts}
           />
         </div>
       </div>
