@@ -6,6 +6,7 @@ import AudioMetrics from './AudioMetrics';
 import LiveMetrics from './LiveMetrics';
 import SettingsPanel from './SettingsPanel';
 import AudioVisualizer from './AudioVisualizer';
+import { AudioProblem, ProblemDetectionResult } from '../../audio/types';
 
 interface DashboardProps {
   // Status
@@ -48,6 +49,7 @@ const Dashboard: React.FC<DashboardProps> = ({
   onClearError
 }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [dismissedAlerts, setDismissedAlerts] = useState<Set<AudioProblem>>(new Set());
 
   const handleSaveSettings = async (settings: any) => {
     try {
@@ -56,6 +58,33 @@ const Dashboard: React.FC<DashboardProps> = ({
     } catch (error) {
       console.error('Failed to save settings:', error);
     }
+  };
+
+  const handleDismissAlert = (problem: AudioProblem) => {
+    setDismissedAlerts(prev => new Set([...prev, problem]));
+  };
+
+  const handleAutoFix = (problem: AudioProblem) => {
+    // Implement auto-fix logic here
+    switch (problem) {
+      case AudioProblem.LOW_VOLUME:
+        console.log('Auto-fixing low volume: enabling volume normalization');
+        // Would call IPC to enable volume normalization
+        break;
+      case AudioProblem.EXCESSIVE_NOISE:
+        console.log('Auto-fixing excessive noise: enabling noise reduction');
+        // Would call IPC to enable noise reduction
+        break;
+      case AudioProblem.CLIPPING:
+        console.log('Auto-fixing clipping: reducing input gain');
+        // Would call IPC to reduce input gain
+        break;
+      default:
+        console.log(`No auto-fix available for ${problem}`);
+    }
+
+    // Dismiss the alert after attempting auto-fix
+    handleDismissAlert(problem);
   };
 
   // Transform existing metrics into LiveMetrics format
@@ -132,8 +161,52 @@ const Dashboard: React.FC<DashboardProps> = ({
           recoveredPackets: 0,
           totalPackets: 1000
         }
-      }
+      },
+      // Mock problem detection for demonstration
+      problems: generateMockProblems().filter(problem => !dismissedAlerts.has(problem.problem))
     };
+  };
+
+  // Generate mock problems for demonstration (would come from AudioQualityScoring in real implementation)
+  const generateMockProblems = (): ProblemDetectionResult[] => {
+    const problems: ProblemDetectionResult[] = [];
+
+    // Only show problems when streaming for realism
+    if (!isStreaming) return problems;
+
+    // Simulate some common problems
+    if (metrics?.signalToNoiseRatio && metrics.signalToNoiseRatio < 15) {
+      problems.push({
+        problem: AudioProblem.EXCESSIVE_NOISE,
+        severity: 'medium',
+        confidence: 78,
+        suggestedAction: 'Enable noise reduction or move to a quieter location',
+        autoFixAvailable: true
+      });
+    }
+
+    if (metrics?.qualityScore && metrics.qualityScore < 50) {
+      problems.push({
+        problem: AudioProblem.LOW_VOLUME,
+        severity: 'medium',
+        confidence: 85,
+        suggestedAction: 'Increase microphone gain or move closer to microphone',
+        autoFixAvailable: true
+      });
+    }
+
+    // Simulate occasional distortion
+    if (Math.random() < 0.3) {
+      problems.push({
+        problem: AudioProblem.DISTORTION,
+        severity: 'high',
+        confidence: 82,
+        suggestedAction: 'Check microphone connection and reduce input gain',
+        autoFixAvailable: false
+      });
+    }
+
+    return problems;
   };
   return (
     <div className="dashboard">
@@ -189,6 +262,8 @@ const Dashboard: React.FC<DashboardProps> = ({
           <LiveMetrics
             data={getLiveMetricsData()}
             isStreaming={isStreaming}
+            onDismissAlert={handleDismissAlert}
+            onAutoFix={handleAutoFix}
           />
         </div>
 

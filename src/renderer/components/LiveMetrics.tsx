@@ -1,5 +1,6 @@
 import React from 'react';
-import { AudioMetrics, VolumeStats, NoiseReductionStats, EchoCancellationStats, DynamicRangeStats } from '../../audio/types';
+import { AudioMetrics, VolumeStats, NoiseReductionStats, EchoCancellationStats, DynamicRangeStats, ProblemDetectionResult } from '../../audio/types';
+import ProblemAlerts from './ProblemAlerts';
 
 interface LiveMetricsData {
   // Volume levels
@@ -38,14 +39,19 @@ interface LiveMetricsData {
   currentOutputLevel?: number; // dBFS
   peakLevel?: number; // dBFS
   rmsLevel?: number; // dBFS
+
+  // Problem detection
+  problems?: ProblemDetectionResult[];
 }
 
 interface LiveMetricsProps {
   data: LiveMetricsData | null;
   isStreaming: boolean;
+  onDismissAlert?: (problem: string) => void;
+  onAutoFix?: (problem: string) => void;
 }
 
-const LiveMetrics: React.FC<LiveMetricsProps> = ({ data, isStreaming }) => {
+const LiveMetrics: React.FC<LiveMetricsProps> = ({ data, isStreaming, onDismissAlert, onAutoFix }) => {
   if (!data) {
     return (
       <section className="live-metrics-section">
@@ -268,6 +274,17 @@ const LiveMetrics: React.FC<LiveMetricsProps> = ({ data, isStreaming }) => {
         <div className="metrics-group enhancements-group">
           {renderEnhancementStatus()}
         </div>
+
+        {/* Problem Alerts */}
+        {data.problems && data.problems.length > 0 && (
+          <div className="metrics-group problems-group">
+            <ProblemAlerts
+              problems={data.problems}
+              onDismissAlert={onDismissAlert}
+              onAutoFix={onAutoFix}
+            />
+          </div>
+        )}
       </div>
     </section>
   );
