@@ -1628,3 +1628,235 @@
     padding: 1rem;
   }
 }
+
+/* Enhancement Activity Log Styles - MON-003 */
+.dashboard-section.activity-log {
+  grid-column: 1 / -1;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.enhancement-activity-log {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.log-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #667eea;
+}
+
+.log-header h3 {
+  margin: 0;
+  color: #333;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.log-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.log-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.log-status .status-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.log-status .status-indicator.active {
+  background: #4CAF50;
+  box-shadow: 0 0 4px rgba(76, 175, 80, 0.5);
+}
+
+.log-status .status-indicator.inactive {
+  background: #9E9E9E;
+}
+
+.log-controls button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  background: white;
+  color: #333;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.log-controls button:hover:not(:disabled) {
+  background: #f8f9fa;
+  border-color: #adb5bd;
+}
+
+.log-controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.log-content {
+  flex: 1;
+  max-height: 400px;
+  overflow-y: auto;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  background: white;
+}
+
+.log-empty {
+  text-align: center;
+  color: #666;
+  font-style: italic;
+  padding: 2rem;
+  background: #f8f9fa;
+}
+
+.log-entries {
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.log-entry {
+  padding: 0.75rem;
+  border-radius: 6px;
+  border-left: 4px solid;
+  background: white;
+  transition: all 0.2s ease;
+}
+
+.log-entry:hover {
+  background: #f8f9fa;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.log-entry-success {
+  border-left-color: #4CAF50;
+  background: rgba(76, 175, 80, 0.02);
+}
+
+.log-entry-warning {
+  border-left-color: #FF9800;
+  background: rgba(255, 152, 0, 0.02);
+}
+
+.log-entry-error {
+  border-left-color: #F44336;
+  background: rgba(244, 67, 54, 0.02);
+}
+
+.log-entry-info {
+  border-left-color: #2196F3;
+  background: rgba(33, 150, 243, 0.02);
+}
+
+.log-entry-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.log-time {
+  font-family: monospace;
+  color: #666;
+  font-size: 0.8rem;
+  background: #f8f9fa;
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+}
+
+.log-severity-icon {
+  font-size: 0.9rem;
+}
+
+.log-enhancement {
+  font-weight: 600;
+  color: #333;
+}
+
+.log-action {
+  color: #666;
+  font-style: italic;
+}
+
+.log-entry-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+
+.log-details {
+  flex: 1;
+  color: #333;
+  line-height: 1.4;
+}
+
+.log-levels {
+  font-family: monospace;
+  color: #666;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  background: #f8f9fa;
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+}
+
+.log-improvement {
+  font-family: monospace;
+  color: #4CAF50;
+  font-weight: 600;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  background: rgba(76, 175, 80, 0.1);
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+}
+
+/* Responsive design for Activity Log */
+@media (max-width: 768px) {
+  .log-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .log-controls {
+    align-self: stretch;
+    justify-content: space-between;
+  }
+
+  .log-entry-header {
+    flex-wrap: wrap;
+  }
+
+  .log-entry-details {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .log-content {
+    max-height: 300px;
+  }
+}

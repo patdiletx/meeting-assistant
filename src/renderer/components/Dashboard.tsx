@@ -4,6 +4,7 @@ import AudioControls from './AudioControls';
 import DeviceInfo from './DeviceInfo';
 import AudioMetrics from './AudioMetrics';
 import LiveMetrics from './LiveMetrics';
+import EnhancementActivityLog from './EnhancementActivityLog';
 import SettingsPanel from './SettingsPanel';
 import AudioVisualizer from './AudioVisualizer';
 import { AudioProblem, ProblemDetectionResult } from '../../audio/types';
@@ -264,6 +265,15 @@ const Dashboard: React.FC<DashboardProps> = ({
             isStreaming={isStreaming}
             onDismissAlert={handleDismissAlert}
             onAutoFix={handleAutoFix}
+          />
+        </div>
+
+        {/* Enhancement Activity Log - MON-003 */}
+        <div className="dashboard-section activity-log">
+          <EnhancementActivityLog
+            isStreaming={isStreaming}
+            enhancements={getLiveMetricsData()?.enhancements || {}}
+            problems={getLiveMetricsData()?.problems}
           />
         </div>
 
