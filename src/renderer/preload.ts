@@ -32,6 +32,9 @@ const audioAPI = {
   onError: (callback: (error: string) => void) => {
     ipcRenderer.on('audio:error', (_, error) => callback(error));
   },
+  onAudioDataUpdate: (callback: (audioData: any) => void) => {
+    ipcRenderer.on('audio:data-update', (_, audioData) => callback(audioData));
+  },
 
   // Remove listeners
   removeAllListeners: (channel: string) => {

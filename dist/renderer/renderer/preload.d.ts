@@ -15,6 +15,7 @@ declare const audioAPI: {
     onStreamingStopped: (callback: () => void) => void;
     onPerformanceUpdate: (callback: (metrics: any) => void) => void;
     onError: (callback: (error: string) => void) => void;
+    onAudioDataUpdate: (callback: (audioData: any) => void) => void;
     removeAllListeners: (channel: string) => void;
 };
 declare const permissionsAPI: {

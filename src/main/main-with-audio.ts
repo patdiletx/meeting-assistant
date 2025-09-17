@@ -13,6 +13,7 @@ class OyemeBienApp {
   private mainWindow: BrowserWindow | null = null;
   private audioManager: AudioDeviceManager | null = null;
   private permissionsIPC: PermissionsIPC | null = null;
+  private lastAudioDataSent = 0;
 
   async initialize(): Promise<void> {
     // Wait for Electron to be ready
@@ -123,11 +124,26 @@ class OyemeBienApp {
         throw new Error('Audio manager not initialized');
       }
 
-      // Create a basic pass-through audio callback for testing
+      // Create a basic pass-through audio callback with visualizer data streaming
       const callback: AudioCallback = (input, output) => {
         // For now, just pass audio through
         // Real implementation would add enhancement processing here
         output.data.set(input.data);
+
+        // Send audio data to renderer for visualization (throttled to ~60fps)
+        if (this.mainWindow && !this.mainWindow.isDestroyed()) {
+          // Throttle audio data updates to avoid overwhelming the renderer
+          if (Date.now() - this.lastAudioDataSent > 16) { // ~60fps
+            this.sendToRenderer('audio:data-update', {
+              data: Array.from(input.data), // Convert Float32Array to regular array for IPC
+              sampleRate: input.sampleRate,
+              channels: input.channels,
+              frameCount: input.frameCount,
+              timestamp: Date.now()
+            });
+            this.lastAudioDataSent = Date.now();
+          }
+        }
       };
 
       return await this.audioManager.startStreaming(callback);

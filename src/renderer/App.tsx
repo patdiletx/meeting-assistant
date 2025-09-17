@@ -20,6 +20,8 @@ const App: React.FC = () => {
   const [metrics, setMetrics] = useState<AudioMetrics | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string>('Initializing...');
+  const [audioData, setAudioData] = useState<Float32Array | null>(null);
+  const [sampleRate, setSampleRate] = useState<number>(48000);
 
   useEffect(() => {
     // Set up event listeners
@@ -42,6 +44,11 @@ const App: React.FC = () => {
       setStatus(`Error: ${errorMessage}`);
     });
 
+    window.electronAPI.audio.onAudioDataUpdate((data: any) => {
+      setAudioData(new Float32Array(data.data));
+      setSampleRate(data.sampleRate);
+    });
+
     // Initialize device info
     loadDeviceInfo();
 
@@ -51,6 +58,7 @@ const App: React.FC = () => {
       window.electronAPI.audio.removeAllListeners('audio:streaming-stopped');
       window.electronAPI.audio.removeAllListeners('audio:performance-update');
       window.electronAPI.audio.removeAllListeners('audio:error');
+      window.electronAPI.audio.removeAllListeners('audio:data-update');
     };
   }, []);
 
@@ -137,6 +145,8 @@ const App: React.FC = () => {
           isStreaming={isStreaming}
           deviceInfo={deviceInfo}
           metrics={metrics}
+          audioData={audioData}
+          sampleRate={sampleRate}
           onCreateDevice={handleCreateDevice}
           onStartStreaming={handleStartStreaming}
           onStopStreaming={handleStopStreaming}

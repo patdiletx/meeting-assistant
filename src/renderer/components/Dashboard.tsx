@@ -4,6 +4,7 @@ import AudioControls from './AudioControls';
 import DeviceInfo from './DeviceInfo';
 import AudioMetrics from './AudioMetrics';
 import SettingsPanel from './SettingsPanel';
+import AudioVisualizer from './AudioVisualizer';
 
 interface DashboardProps {
   // Status
@@ -16,6 +17,10 @@ interface DashboardProps {
   isStreaming: boolean;
   deviceInfo: any;
   metrics: any;
+
+  // Audio data for visualization
+  audioData: Float32Array | null;
+  sampleRate: number;
 
   // Control handlers
   onCreateDevice: () => Promise<void>;
@@ -33,6 +38,8 @@ const Dashboard: React.FC<DashboardProps> = ({
   isStreaming,
   deviceInfo,
   metrics,
+  audioData,
+  sampleRate,
   onCreateDevice,
   onStartStreaming,
   onStopStreaming,
@@ -104,6 +111,22 @@ const Dashboard: React.FC<DashboardProps> = ({
             <AudioMetrics metrics={metrics} />
           </div>
         )}
+
+        {/* Audio Visualizer */}
+        <div className="dashboard-section visualizer">
+          <AudioVisualizer
+            audioData={audioData}
+            sampleRate={sampleRate}
+            isActive={isStreaming}
+            width={800}
+            height={300}
+            showWaveform={true}
+            showSpectrum={true}
+            backgroundColor="#1a1a1a"
+            waveformColor="#00ff88"
+            spectrumColor="#0088ff"
+          />
+        </div>
       </div>
 
       {/* Settings Panel */}

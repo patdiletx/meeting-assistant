@@ -66,7 +66,7 @@ ___CSS_LOADER_EXPORT___.push([module.id, `.app {
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto auto auto auto;
   gap: 2rem;
   height: 100%;
 }
@@ -92,6 +92,10 @@ ___CSS_LOADER_EXPORT___.push([module.id, `.app {
 
 .dashboard-section.metrics {
   grid-column: 2;
+}
+
+.dashboard-section.visualizer {
+  grid-column: 1 / -1;
 }
 
 /* Status Section */
@@ -802,7 +806,109 @@ ___CSS_LOADER_EXPORT___.push([module.id, `.app {
     width: 100%;
     justify-content: space-between;
   }
-}`, "",{"version":3,"sources":["webpack://./src/renderer/App.css"],"names":[],"mappings":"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","sourcesContent":[".app {\r\n  height: 100vh;\r\n  display: flex;\r\n  flex-direction: column;\r\n  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\r\n  color: #333;\r\n}\r\n\r\n.app-header {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  padding: 1rem 2rem;\r\n  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);\r\n  text-align: center;\r\n}\r\n\r\n.app-header h1 {\r\n  margin: 0;\r\n  font-size: 2.5rem;\r\n  font-weight: 700;\r\n  background: linear-gradient(45deg, #667eea, #764ba2);\r\n  -webkit-background-clip: text;\r\n  -webkit-text-fill-color: transparent;\r\n  background-clip: text;\r\n}\r\n\r\n.app-header p {\r\n  margin: 0.5rem 0 0 0;\r\n  color: #666;\r\n  font-size: 1.1rem;\r\n}\r\n\r\n.app-main {\r\n  flex: 1;\r\n  padding: 2rem;\r\n  overflow-y: auto;\r\n}\r\n\r\n/* Dashboard Layout */\r\n.dashboard {\r\n  height: 100%;\r\n}\r\n\r\n.dashboard-grid {\r\n  display: grid;\r\n  grid-template-columns: 1fr 1fr;\r\n  grid-template-rows: auto auto auto;\r\n  gap: 2rem;\r\n  height: 100%;\r\n}\r\n\r\n.dashboard-section {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  border-radius: 12px;\r\n  padding: 1.5rem;\r\n  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.dashboard-section.status-overview {\r\n  grid-column: 1 / -1;\r\n}\r\n\r\n.dashboard-section.controls {\r\n  grid-column: 1 / -1;\r\n}\r\n\r\n.dashboard-section.device-info {\r\n  grid-column: 1;\r\n}\r\n\r\n.dashboard-section.metrics {\r\n  grid-column: 2;\r\n}\r\n\r\n/* Status Section */\r\n.status-section {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  border-radius: 12px;\r\n  padding: 1.5rem;\r\n  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.status-indicator {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 1rem;\r\n}\r\n\r\n.status-light-container {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 0.5rem;\r\n}\r\n\r\n.status-light {\r\n  width: 16px;\r\n  height: 16px;\r\n  border-radius: 50%;\r\n  box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);\r\n  transition: all 0.3s ease;\r\n}\r\n\r\n.status-label {\r\n  font-size: 0.9rem;\r\n  font-weight: 600;\r\n  text-transform: uppercase;\r\n  letter-spacing: 0.5px;\r\n}\r\n\r\n.status-text {\r\n  font-size: 1.1rem;\r\n  font-weight: 500;\r\n}\r\n\r\n.error-message {\r\n  background: #fee;\r\n  border: 1px solid #fcc;\r\n  border-radius: 8px;\r\n  padding: 1rem;\r\n  margin-top: 1rem;\r\n  color: #c33;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n}\r\n\r\n.error-message button {\r\n  background: none;\r\n  border: none;\r\n  font-size: 1.2rem;\r\n  color: #c33;\r\n  cursor: pointer;\r\n  padding: 0;\r\n  width: 24px;\r\n  height: 24px;\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n}\r\n\r\n/* Control Section */\r\n.control-section {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  border-radius: 12px;\r\n  padding: 1.5rem;\r\n  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.control-section h2 {\r\n  margin: 0 0 1.5rem 0;\r\n  color: #333;\r\n  font-size: 1.4rem;\r\n}\r\n\r\n.button-group {\r\n  display: grid;\r\n  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));\r\n  gap: 1rem;\r\n}\r\n\r\n.btn {\r\n  padding: 0.8rem 1.5rem;\r\n  border: none;\r\n  border-radius: 8px;\r\n  font-size: 1rem;\r\n  font-weight: 500;\r\n  cursor: pointer;\r\n  transition: all 0.3s ease;\r\n  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);\r\n}\r\n\r\n.btn:disabled {\r\n  opacity: 0.5;\r\n  cursor: not-allowed;\r\n}\r\n\r\n.btn-primary {\r\n  background: linear-gradient(45deg, #667eea, #764ba2);\r\n  color: white;\r\n}\r\n\r\n.btn-primary:hover:not(:disabled) {\r\n  transform: translateY(-2px);\r\n  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);\r\n}\r\n\r\n.btn-success {\r\n  background: linear-gradient(45deg, #56ab2f, #a8e6cf);\r\n  color: white;\r\n}\r\n\r\n.btn-success:hover:not(:disabled) {\r\n  transform: translateY(-2px);\r\n  box-shadow: 0 4px 15px rgba(86, 171, 47, 0.4);\r\n}\r\n\r\n.btn-warning {\r\n  background: linear-gradient(45deg, #f093fb, #f5576c);\r\n  color: white;\r\n}\r\n\r\n.btn-warning:hover:not(:disabled) {\r\n  transform: translateY(-2px);\r\n  box-shadow: 0 4px 15px rgba(240, 147, 251, 0.4);\r\n}\r\n\r\n.btn-info {\r\n  background: linear-gradient(45deg, #4facfe, #00f2fe);\r\n  color: white;\r\n}\r\n\r\n.btn-info:hover:not(:disabled) {\r\n  transform: translateY(-2px);\r\n  box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);\r\n}\r\n\r\n/* Device Info Section */\r\n.device-section {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  border-radius: 12px;\r\n  padding: 1.5rem;\r\n  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.device-section h2 {\r\n  margin: 0 0 1.5rem 0;\r\n  color: #333;\r\n  font-size: 1.4rem;\r\n}\r\n\r\n.device-info {\r\n  display: grid;\r\n  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));\r\n  gap: 1rem;\r\n}\r\n\r\n.info-item {\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  padding: 0.8rem;\r\n  background: #f8f9fa;\r\n  border-radius: 8px;\r\n  border-left: 4px solid #667eea;\r\n}\r\n\r\n.info-item label {\r\n  font-weight: 600;\r\n  color: #555;\r\n}\r\n\r\n.info-item span {\r\n  color: #333;\r\n  font-weight: 500;\r\n}\r\n\r\n/* Metrics Section */\r\n.metrics-section {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  border-radius: 12px;\r\n  padding: 1.5rem;\r\n  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.metrics-section h2 {\r\n  margin: 0 0 1.5rem 0;\r\n  color: #333;\r\n  font-size: 1.4rem;\r\n}\r\n\r\n.metrics-grid {\r\n  display: grid;\r\n  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));\r\n  gap: 1rem;\r\n}\r\n\r\n.metric-item {\r\n  display: flex;\r\n  flex-direction: column;\r\n  align-items: center;\r\n  padding: 1rem;\r\n  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);\r\n  border-radius: 12px;\r\n  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.metric-item label {\r\n  font-size: 0.9rem;\r\n  color: #666;\r\n  margin-bottom: 0.5rem;\r\n  text-align: center;\r\n}\r\n\r\n.metric-item span {\r\n  font-size: 1.5rem;\r\n  font-weight: 700;\r\n  color: #333;\r\n}\r\n\r\n/* Enhanced metric bars and status indicators */\r\n.metric-bar {\r\n  width: 100%;\r\n  height: 4px;\r\n  background: #e9ecef;\r\n  border-radius: 2px;\r\n  margin-top: 0.5rem;\r\n  overflow: hidden;\r\n}\r\n\r\n.metric-fill {\r\n  height: 100%;\r\n  background: linear-gradient(45deg, #667eea, #764ba2);\r\n  border-radius: 2px;\r\n  transition: width 0.3s ease;\r\n}\r\n\r\n.metric-fill.quality {\r\n  background: linear-gradient(45deg, #56ab2f, #a8e6cf);\r\n}\r\n\r\n.metric-item.good .metric-fill {\r\n  background: linear-gradient(45deg, #56ab2f, #a8e6cf);\r\n}\r\n\r\n.metric-item.fair .metric-fill {\r\n  background: linear-gradient(45deg, #f093fb, #f5576c);\r\n}\r\n\r\n.metric-item.poor .metric-fill {\r\n  background: linear-gradient(45deg, #e74c3c, #ff6b6b);\r\n}\r\n\r\n/* Quality Metrics Styles */\r\n.quality-metrics {\r\n  margin-top: 1rem;\r\n  padding: 1rem;\r\n  background: #f8f9fa;\r\n  border-radius: 8px;\r\n  border-left: 4px solid #667eea;\r\n}\r\n\r\n.quality-score {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 1rem;\r\n  margin-bottom: 0.5rem;\r\n}\r\n\r\n.quality-score label {\r\n  font-weight: 600;\r\n  color: #555;\r\n  min-width: 100px;\r\n}\r\n\r\n.quality-bar {\r\n  flex: 1;\r\n  height: 8px;\r\n  background: #e9ecef;\r\n  border-radius: 4px;\r\n  overflow: hidden;\r\n}\r\n\r\n.quality-fill {\r\n  height: 100%;\r\n  border-radius: 4px;\r\n  transition: width 0.3s ease;\r\n}\r\n\r\n.quality-fill.good {\r\n  background: linear-gradient(45deg, #27ae60, #2ecc71);\r\n}\r\n\r\n.quality-fill.fair {\r\n  background: linear-gradient(45deg, #f39c12, #f1c40f);\r\n}\r\n\r\n.quality-fill.poor {\r\n  background: linear-gradient(45deg, #e74c3c, #c0392b);\r\n}\r\n\r\n.quality-value {\r\n  font-weight: 600;\r\n  color: #333;\r\n  min-width: 50px;\r\n  text-align: right;\r\n}\r\n\r\n.metric-detail {\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  padding: 0.3rem 0;\r\n  font-size: 0.9rem;\r\n}\r\n\r\n.metric-detail label {\r\n  font-weight: 600;\r\n  color: #666;\r\n}\r\n\r\n.metric-detail span {\r\n  color: #333;\r\n  font-weight: 500;\r\n}\r\n\r\n.status-active {\r\n  color: #27ae60;\r\n  font-weight: 600;\r\n}\r\n\r\n.status-inactive {\r\n  color: #95a5a6;\r\n  font-weight: 600;\r\n}\r\n\r\n.device-id {\r\n  font-family: monospace;\r\n  font-size: 0.8rem;\r\n  background: #f8f9fa;\r\n  padding: 0.2rem 0.4rem;\r\n  border-radius: 4px;\r\n  border: 1px solid #e9ecef;\r\n}\r\n\r\n.info-item.loading {\r\n  opacity: 0.7;\r\n  animation: pulse 1.5s ease-in-out infinite;\r\n}\r\n\r\n@keyframes pulse {\r\n  0% { opacity: 0.7; }\r\n  50% { opacity: 1; }\r\n  100% { opacity: 0.7; }\r\n}\r\n\r\n/* Responsive Design */\r\n@media (max-width: 768px) {\r\n  .app-main {\r\n    padding: 1rem;\r\n  }\r\n\r\n  .dashboard-grid {\r\n    grid-template-columns: 1fr;\r\n    gap: 1rem;\r\n  }\r\n\r\n  .dashboard-section.device-info,\r\n  .dashboard-section.metrics {\r\n    grid-column: 1;\r\n  }\r\n\r\n  .button-group {\r\n    grid-template-columns: 1fr;\r\n  }\r\n\r\n  .device-info,\r\n  .metrics-grid {\r\n    grid-template-columns: 1fr;\r\n  }\r\n\r\n  .app-header h1 {\r\n    font-size: 2rem;\r\n  }\r\n\r\n  .status-indicator {\r\n    flex-direction: column;\r\n    gap: 0.5rem;\r\n    align-items: flex-start;\r\n  }\r\n\r\n  .status-light-container {\r\n    align-self: center;\r\n  }\r\n}\r\n\r\n/* Settings Panel Styles */\r\n.settings-overlay {\r\n  position: fixed;\r\n  top: 0;\r\n  left: 0;\r\n  right: 0;\r\n  bottom: 0;\r\n  background: rgba(0, 0, 0, 0.5);\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  z-index: 1000;\r\n}\r\n\r\n.settings-panel {\r\n  background: white;\r\n  width: 90vw;\r\n  max-width: 800px;\r\n  max-height: 90vh;\r\n  border-radius: 12px;\r\n  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);\r\n  display: flex;\r\n  flex-direction: column;\r\n}\r\n\r\n.settings-header {\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  padding: 1.5rem 2rem;\r\n  border-bottom: 1px solid #e9ecef;\r\n}\r\n\r\n.settings-header h2 {\r\n  margin: 0;\r\n  font-size: 1.8rem;\r\n  color: #333;\r\n}\r\n\r\n.close-button {\r\n  background: none;\r\n  border: none;\r\n  font-size: 2rem;\r\n  color: #666;\r\n  cursor: pointer;\r\n  padding: 0;\r\n  width: 32px;\r\n  height: 32px;\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  border-radius: 6px;\r\n  transition: all 0.2s ease;\r\n}\r\n\r\n.close-button:hover {\r\n  background: #f8f9fa;\r\n  color: #333;\r\n}\r\n\r\n.settings-content {\r\n  flex: 1;\r\n  padding: 2rem;\r\n  overflow-y: auto;\r\n}\r\n\r\n.settings-section {\r\n  margin-bottom: 2rem;\r\n}\r\n\r\n.settings-section h3 {\r\n  margin: 0 0 1.5rem 0;\r\n  font-size: 1.4rem;\r\n  color: #333;\r\n  border-bottom: 2px solid #667eea;\r\n  padding-bottom: 0.5rem;\r\n}\r\n\r\n.device-selection {\r\n  display: grid;\r\n  grid-template-columns: 1fr 1fr;\r\n  gap: 1.5rem;\r\n  margin-bottom: 2rem;\r\n}\r\n\r\n.device-group {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 0.5rem;\r\n}\r\n\r\n.device-group label {\r\n  font-weight: 600;\r\n  color: #555;\r\n  font-size: 0.9rem;\r\n}\r\n\r\n.device-group select,\r\n.setting-row input[type=\"range\"],\r\n.setting-row select {\r\n  padding: 0.8rem;\r\n  border: 2px solid #e9ecef;\r\n  border-radius: 6px;\r\n  font-size: 1rem;\r\n  transition: border-color 0.2s ease;\r\n  background: white;\r\n}\r\n\r\n.device-group select:focus,\r\n.setting-row input[type=\"range\"]:focus,\r\n.setting-row select:focus {\r\n  outline: none;\r\n  border-color: #667eea;\r\n}\r\n\r\n.enhancement-group {\r\n  background: #f8f9fa;\r\n  border-radius: 8px;\r\n  padding: 1.5rem;\r\n  margin-bottom: 1.5rem;\r\n  border-left: 4px solid #667eea;\r\n}\r\n\r\n.enhancement-group h4 {\r\n  margin: 0 0 1rem 0;\r\n  font-size: 1.2rem;\r\n  color: #333;\r\n}\r\n\r\n.setting-row {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 1rem;\r\n  margin-bottom: 1rem;\r\n  flex-wrap: wrap;\r\n}\r\n\r\n.setting-row:last-child {\r\n  margin-bottom: 0;\r\n}\r\n\r\n.setting-row label {\r\n  min-width: 120px;\r\n  font-weight: 600;\r\n  color: #555;\r\n  font-size: 0.9rem;\r\n}\r\n\r\n.toggle-label {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 0.5rem;\r\n  cursor: pointer;\r\n  min-width: auto !important;\r\n}\r\n\r\n.toggle-label input[type=\"checkbox\"] {\r\n  width: 18px;\r\n  height: 18px;\r\n  accent-color: #667eea;\r\n}\r\n\r\n.setting-row input[type=\"range\"] {\r\n  flex: 1;\r\n  min-width: 150px;\r\n}\r\n\r\n.setting-row select {\r\n  min-width: 120px;\r\n  max-width: 200px;\r\n}\r\n\r\n.setting-row span {\r\n  font-weight: 600;\r\n  color: #333;\r\n  min-width: 60px;\r\n  text-align: right;\r\n}\r\n\r\n.settings-footer {\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  padding: 1.5rem 2rem;\r\n  border-top: 1px solid #e9ecef;\r\n  background: #f8f9fa;\r\n  border-radius: 0 0 12px 12px;\r\n}\r\n\r\n.reset-button {\r\n  background: #6c757d;\r\n  color: white;\r\n  border: none;\r\n  padding: 0.8rem 1.5rem;\r\n  border-radius: 6px;\r\n  cursor: pointer;\r\n  font-weight: 500;\r\n  transition: all 0.2s ease;\r\n}\r\n\r\n.reset-button:hover {\r\n  background: #5a6268;\r\n  transform: translateY(-1px);\r\n}\r\n\r\n.action-buttons {\r\n  display: flex;\r\n  gap: 1rem;\r\n}\r\n\r\n.cancel-button {\r\n  background: #6c757d;\r\n  color: white;\r\n  border: none;\r\n  padding: 0.8rem 1.5rem;\r\n  border-radius: 6px;\r\n  cursor: pointer;\r\n  font-weight: 500;\r\n  transition: all 0.2s ease;\r\n}\r\n\r\n.cancel-button:hover {\r\n  background: #5a6268;\r\n  transform: translateY(-1px);\r\n}\r\n\r\n.save-button {\r\n  background: linear-gradient(45deg, #667eea, #764ba2);\r\n  color: white;\r\n  border: none;\r\n  padding: 0.8rem 1.5rem;\r\n  border-radius: 6px;\r\n  cursor: pointer;\r\n  font-weight: 500;\r\n  transition: all 0.2s ease;\r\n}\r\n\r\n.save-button:hover {\r\n  transform: translateY(-1px);\r\n  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);\r\n}\r\n\r\n.controls-header {\r\n  display: flex;\r\n  justify-content: flex-end;\r\n  margin-bottom: 1rem;\r\n}\r\n\r\n.settings-button {\r\n  background: linear-gradient(45deg, #6c757d, #868e96);\r\n  color: white;\r\n  border: none;\r\n  padding: 0.6rem 1rem;\r\n  border-radius: 6px;\r\n  cursor: pointer;\r\n  font-weight: 500;\r\n  font-size: 0.9rem;\r\n  transition: all 0.2s ease;\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 0.5rem;\r\n}\r\n\r\n.settings-button:hover {\r\n  background: linear-gradient(45deg, #5a6268, #6c757d);\r\n  transform: translateY(-1px);\r\n  box-shadow: 0 2px 8px rgba(108, 117, 125, 0.3);\r\n}\r\n\r\n@media (max-width: 768px) {\r\n  .settings-panel {\r\n    width: 95vw;\r\n    max-height: 95vh;\r\n  }\r\n\r\n  .settings-content {\r\n    padding: 1rem;\r\n  }\r\n\r\n  .device-selection {\r\n    grid-template-columns: 1fr;\r\n    gap: 1rem;\r\n  }\r\n\r\n  .setting-row {\r\n    flex-direction: column;\r\n    align-items: flex-start;\r\n    gap: 0.5rem;\r\n  }\r\n\r\n  .setting-row label {\r\n    min-width: auto;\r\n  }\r\n\r\n  .setting-row input[type=\"range\"] {\r\n    width: 100%;\r\n  }\r\n\r\n  .settings-footer {\r\n    flex-direction: column;\r\n    gap: 1rem;\r\n  }\r\n\r\n  .action-buttons {\r\n    width: 100%;\r\n    justify-content: space-between;\r\n  }\r\n}"],"sourceRoot":""}]);
+}
+
+/* Audio Visualizer Styles */
+.audio-visualizer {
+  width: 100%;
+}
+
+.visualizer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.visualizer-header h3 {
+  margin: 0;
+  color: #333;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.visualizer-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.visualizer-controls button {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+}
+
+.visualizer-controls button:hover {
+  background: #e9ecef;
+  border-color: #adb5bd;
+}
+
+.visualizer-controls button.active {
+  background: linear-gradient(45deg, #667eea, #764ba2);
+  color: white;
+  border-color: #667eea;
+}
+
+.visualizer-canvas {
+  display: block;
+  width: 100%;
+  border: 1px solid #333;
+  border-radius: 4px;
+  background-color: #1a1a1a;
+  margin-bottom: 1rem;
+}
+
+.visualizer-settings {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.setting-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.setting-group label {
+  font-weight: 500;
+  min-width: 80px;
+}
+
+.setting-group input[type="range"] {
+  width: 120px;
+  accent-color: #667eea;
+}
+
+.setting-group span {
+  min-width: 40px;
+  font-weight: 600;
+  color: #333;
+}
+
+@media (max-width: 768px) {
+  .visualizer-settings {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .visualizer-header {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .visualizer-controls {
+    justify-content: center;
+  }
+}`, "",{"version":3,"sources":["webpack://./src/renderer/App.css"],"names":[],"mappings":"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","sourcesContent":[".app {\r\n  height: 100vh;\r\n  display: flex;\r\n  flex-direction: column;\r\n  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\r\n  color: #333;\r\n}\r\n\r\n.app-header {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  padding: 1rem 2rem;\r\n  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);\r\n  text-align: center;\r\n}\r\n\r\n.app-header h1 {\r\n  margin: 0;\r\n  font-size: 2.5rem;\r\n  font-weight: 700;\r\n  background: linear-gradient(45deg, #667eea, #764ba2);\r\n  -webkit-background-clip: text;\r\n  -webkit-text-fill-color: transparent;\r\n  background-clip: text;\r\n}\r\n\r\n.app-header p {\r\n  margin: 0.5rem 0 0 0;\r\n  color: #666;\r\n  font-size: 1.1rem;\r\n}\r\n\r\n.app-main {\r\n  flex: 1;\r\n  padding: 2rem;\r\n  overflow-y: auto;\r\n}\r\n\r\n/* Dashboard Layout */\r\n.dashboard {\r\n  height: 100%;\r\n}\r\n\r\n.dashboard-grid {\r\n  display: grid;\r\n  grid-template-columns: 1fr 1fr;\r\n  grid-template-rows: auto auto auto auto;\r\n  gap: 2rem;\r\n  height: 100%;\r\n}\r\n\r\n.dashboard-section {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  border-radius: 12px;\r\n  padding: 1.5rem;\r\n  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.dashboard-section.status-overview {\r\n  grid-column: 1 / -1;\r\n}\r\n\r\n.dashboard-section.controls {\r\n  grid-column: 1 / -1;\r\n}\r\n\r\n.dashboard-section.device-info {\r\n  grid-column: 1;\r\n}\r\n\r\n.dashboard-section.metrics {\r\n  grid-column: 2;\r\n}\r\n\r\n.dashboard-section.visualizer {\r\n  grid-column: 1 / -1;\r\n}\r\n\r\n/* Status Section */\r\n.status-section {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  border-radius: 12px;\r\n  padding: 1.5rem;\r\n  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.status-indicator {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 1rem;\r\n}\r\n\r\n.status-light-container {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 0.5rem;\r\n}\r\n\r\n.status-light {\r\n  width: 16px;\r\n  height: 16px;\r\n  border-radius: 50%;\r\n  box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);\r\n  transition: all 0.3s ease;\r\n}\r\n\r\n.status-label {\r\n  font-size: 0.9rem;\r\n  font-weight: 600;\r\n  text-transform: uppercase;\r\n  letter-spacing: 0.5px;\r\n}\r\n\r\n.status-text {\r\n  font-size: 1.1rem;\r\n  font-weight: 500;\r\n}\r\n\r\n.error-message {\r\n  background: #fee;\r\n  border: 1px solid #fcc;\r\n  border-radius: 8px;\r\n  padding: 1rem;\r\n  margin-top: 1rem;\r\n  color: #c33;\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n}\r\n\r\n.error-message button {\r\n  background: none;\r\n  border: none;\r\n  font-size: 1.2rem;\r\n  color: #c33;\r\n  cursor: pointer;\r\n  padding: 0;\r\n  width: 24px;\r\n  height: 24px;\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n}\r\n\r\n/* Control Section */\r\n.control-section {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  border-radius: 12px;\r\n  padding: 1.5rem;\r\n  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.control-section h2 {\r\n  margin: 0 0 1.5rem 0;\r\n  color: #333;\r\n  font-size: 1.4rem;\r\n}\r\n\r\n.button-group {\r\n  display: grid;\r\n  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));\r\n  gap: 1rem;\r\n}\r\n\r\n.btn {\r\n  padding: 0.8rem 1.5rem;\r\n  border: none;\r\n  border-radius: 8px;\r\n  font-size: 1rem;\r\n  font-weight: 500;\r\n  cursor: pointer;\r\n  transition: all 0.3s ease;\r\n  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);\r\n}\r\n\r\n.btn:disabled {\r\n  opacity: 0.5;\r\n  cursor: not-allowed;\r\n}\r\n\r\n.btn-primary {\r\n  background: linear-gradient(45deg, #667eea, #764ba2);\r\n  color: white;\r\n}\r\n\r\n.btn-primary:hover:not(:disabled) {\r\n  transform: translateY(-2px);\r\n  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);\r\n}\r\n\r\n.btn-success {\r\n  background: linear-gradient(45deg, #56ab2f, #a8e6cf);\r\n  color: white;\r\n}\r\n\r\n.btn-success:hover:not(:disabled) {\r\n  transform: translateY(-2px);\r\n  box-shadow: 0 4px 15px rgba(86, 171, 47, 0.4);\r\n}\r\n\r\n.btn-warning {\r\n  background: linear-gradient(45deg, #f093fb, #f5576c);\r\n  color: white;\r\n}\r\n\r\n.btn-warning:hover:not(:disabled) {\r\n  transform: translateY(-2px);\r\n  box-shadow: 0 4px 15px rgba(240, 147, 251, 0.4);\r\n}\r\n\r\n.btn-info {\r\n  background: linear-gradient(45deg, #4facfe, #00f2fe);\r\n  color: white;\r\n}\r\n\r\n.btn-info:hover:not(:disabled) {\r\n  transform: translateY(-2px);\r\n  box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);\r\n}\r\n\r\n/* Device Info Section */\r\n.device-section {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  border-radius: 12px;\r\n  padding: 1.5rem;\r\n  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.device-section h2 {\r\n  margin: 0 0 1.5rem 0;\r\n  color: #333;\r\n  font-size: 1.4rem;\r\n}\r\n\r\n.device-info {\r\n  display: grid;\r\n  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));\r\n  gap: 1rem;\r\n}\r\n\r\n.info-item {\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  padding: 0.8rem;\r\n  background: #f8f9fa;\r\n  border-radius: 8px;\r\n  border-left: 4px solid #667eea;\r\n}\r\n\r\n.info-item label {\r\n  font-weight: 600;\r\n  color: #555;\r\n}\r\n\r\n.info-item span {\r\n  color: #333;\r\n  font-weight: 500;\r\n}\r\n\r\n/* Metrics Section */\r\n.metrics-section {\r\n  background: rgba(255, 255, 255, 0.95);\r\n  border-radius: 12px;\r\n  padding: 1.5rem;\r\n  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.metrics-section h2 {\r\n  margin: 0 0 1.5rem 0;\r\n  color: #333;\r\n  font-size: 1.4rem;\r\n}\r\n\r\n.metrics-grid {\r\n  display: grid;\r\n  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));\r\n  gap: 1rem;\r\n}\r\n\r\n.metric-item {\r\n  display: flex;\r\n  flex-direction: column;\r\n  align-items: center;\r\n  padding: 1rem;\r\n  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);\r\n  border-radius: 12px;\r\n  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);\r\n}\r\n\r\n.metric-item label {\r\n  font-size: 0.9rem;\r\n  color: #666;\r\n  margin-bottom: 0.5rem;\r\n  text-align: center;\r\n}\r\n\r\n.metric-item span {\r\n  font-size: 1.5rem;\r\n  font-weight: 700;\r\n  color: #333;\r\n}\r\n\r\n/* Enhanced metric bars and status indicators */\r\n.metric-bar {\r\n  width: 100%;\r\n  height: 4px;\r\n  background: #e9ecef;\r\n  border-radius: 2px;\r\n  margin-top: 0.5rem;\r\n  overflow: hidden;\r\n}\r\n\r\n.metric-fill {\r\n  height: 100%;\r\n  background: linear-gradient(45deg, #667eea, #764ba2);\r\n  border-radius: 2px;\r\n  transition: width 0.3s ease;\r\n}\r\n\r\n.metric-fill.quality {\r\n  background: linear-gradient(45deg, #56ab2f, #a8e6cf);\r\n}\r\n\r\n.metric-item.good .metric-fill {\r\n  background: linear-gradient(45deg, #56ab2f, #a8e6cf);\r\n}\r\n\r\n.metric-item.fair .metric-fill {\r\n  background: linear-gradient(45deg, #f093fb, #f5576c);\r\n}\r\n\r\n.metric-item.poor .metric-fill {\r\n  background: linear-gradient(45deg, #e74c3c, #ff6b6b);\r\n}\r\n\r\n/* Quality Metrics Styles */\r\n.quality-metrics {\r\n  margin-top: 1rem;\r\n  padding: 1rem;\r\n  background: #f8f9fa;\r\n  border-radius: 8px;\r\n  border-left: 4px solid #667eea;\r\n}\r\n\r\n.quality-score {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 1rem;\r\n  margin-bottom: 0.5rem;\r\n}\r\n\r\n.quality-score label {\r\n  font-weight: 600;\r\n  color: #555;\r\n  min-width: 100px;\r\n}\r\n\r\n.quality-bar {\r\n  flex: 1;\r\n  height: 8px;\r\n  background: #e9ecef;\r\n  border-radius: 4px;\r\n  overflow: hidden;\r\n}\r\n\r\n.quality-fill {\r\n  height: 100%;\r\n  border-radius: 4px;\r\n  transition: width 0.3s ease;\r\n}\r\n\r\n.quality-fill.good {\r\n  background: linear-gradient(45deg, #27ae60, #2ecc71);\r\n}\r\n\r\n.quality-fill.fair {\r\n  background: linear-gradient(45deg, #f39c12, #f1c40f);\r\n}\r\n\r\n.quality-fill.poor {\r\n  background: linear-gradient(45deg, #e74c3c, #c0392b);\r\n}\r\n\r\n.quality-value {\r\n  font-weight: 600;\r\n  color: #333;\r\n  min-width: 50px;\r\n  text-align: right;\r\n}\r\n\r\n.metric-detail {\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  padding: 0.3rem 0;\r\n  font-size: 0.9rem;\r\n}\r\n\r\n.metric-detail label {\r\n  font-weight: 600;\r\n  color: #666;\r\n}\r\n\r\n.metric-detail span {\r\n  color: #333;\r\n  font-weight: 500;\r\n}\r\n\r\n.status-active {\r\n  color: #27ae60;\r\n  font-weight: 600;\r\n}\r\n\r\n.status-inactive {\r\n  color: #95a5a6;\r\n  font-weight: 600;\r\n}\r\n\r\n.device-id {\r\n  font-family: monospace;\r\n  font-size: 0.8rem;\r\n  background: #f8f9fa;\r\n  padding: 0.2rem 0.4rem;\r\n  border-radius: 4px;\r\n  border: 1px solid #e9ecef;\r\n}\r\n\r\n.info-item.loading {\r\n  opacity: 0.7;\r\n  animation: pulse 1.5s ease-in-out infinite;\r\n}\r\n\r\n@keyframes pulse {\r\n  0% { opacity: 0.7; }\r\n  50% { opacity: 1; }\r\n  100% { opacity: 0.7; }\r\n}\r\n\r\n/* Responsive Design */\r\n@media (max-width: 768px) {\r\n  .app-main {\r\n    padding: 1rem;\r\n  }\r\n\r\n  .dashboard-grid {\r\n    grid-template-columns: 1fr;\r\n    gap: 1rem;\r\n  }\r\n\r\n  .dashboard-section.device-info,\r\n  .dashboard-section.metrics {\r\n    grid-column: 1;\r\n  }\r\n\r\n  .button-group {\r\n    grid-template-columns: 1fr;\r\n  }\r\n\r\n  .device-info,\r\n  .metrics-grid {\r\n    grid-template-columns: 1fr;\r\n  }\r\n\r\n  .app-header h1 {\r\n    font-size: 2rem;\r\n  }\r\n\r\n  .status-indicator {\r\n    flex-direction: column;\r\n    gap: 0.5rem;\r\n    align-items: flex-start;\r\n  }\r\n\r\n  .status-light-container {\r\n    align-self: center;\r\n  }\r\n}\r\n\r\n/* Settings Panel Styles */\r\n.settings-overlay {\r\n  position: fixed;\r\n  top: 0;\r\n  left: 0;\r\n  right: 0;\r\n  bottom: 0;\r\n  background: rgba(0, 0, 0, 0.5);\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  z-index: 1000;\r\n}\r\n\r\n.settings-panel {\r\n  background: white;\r\n  width: 90vw;\r\n  max-width: 800px;\r\n  max-height: 90vh;\r\n  border-radius: 12px;\r\n  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);\r\n  display: flex;\r\n  flex-direction: column;\r\n}\r\n\r\n.settings-header {\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  padding: 1.5rem 2rem;\r\n  border-bottom: 1px solid #e9ecef;\r\n}\r\n\r\n.settings-header h2 {\r\n  margin: 0;\r\n  font-size: 1.8rem;\r\n  color: #333;\r\n}\r\n\r\n.close-button {\r\n  background: none;\r\n  border: none;\r\n  font-size: 2rem;\r\n  color: #666;\r\n  cursor: pointer;\r\n  padding: 0;\r\n  width: 32px;\r\n  height: 32px;\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  border-radius: 6px;\r\n  transition: all 0.2s ease;\r\n}\r\n\r\n.close-button:hover {\r\n  background: #f8f9fa;\r\n  color: #333;\r\n}\r\n\r\n.settings-content {\r\n  flex: 1;\r\n  padding: 2rem;\r\n  overflow-y: auto;\r\n}\r\n\r\n.settings-section {\r\n  margin-bottom: 2rem;\r\n}\r\n\r\n.settings-section h3 {\r\n  margin: 0 0 1.5rem 0;\r\n  font-size: 1.4rem;\r\n  color: #333;\r\n  border-bottom: 2px solid #667eea;\r\n  padding-bottom: 0.5rem;\r\n}\r\n\r\n.device-selection {\r\n  display: grid;\r\n  grid-template-columns: 1fr 1fr;\r\n  gap: 1.5rem;\r\n  margin-bottom: 2rem;\r\n}\r\n\r\n.device-group {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 0.5rem;\r\n}\r\n\r\n.device-group label {\r\n  font-weight: 600;\r\n  color: #555;\r\n  font-size: 0.9rem;\r\n}\r\n\r\n.device-group select,\r\n.setting-row input[type=\"range\"],\r\n.setting-row select {\r\n  padding: 0.8rem;\r\n  border: 2px solid #e9ecef;\r\n  border-radius: 6px;\r\n  font-size: 1rem;\r\n  transition: border-color 0.2s ease;\r\n  background: white;\r\n}\r\n\r\n.device-group select:focus,\r\n.setting-row input[type=\"range\"]:focus,\r\n.setting-row select:focus {\r\n  outline: none;\r\n  border-color: #667eea;\r\n}\r\n\r\n.enhancement-group {\r\n  background: #f8f9fa;\r\n  border-radius: 8px;\r\n  padding: 1.5rem;\r\n  margin-bottom: 1.5rem;\r\n  border-left: 4px solid #667eea;\r\n}\r\n\r\n.enhancement-group h4 {\r\n  margin: 0 0 1rem 0;\r\n  font-size: 1.2rem;\r\n  color: #333;\r\n}\r\n\r\n.setting-row {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 1rem;\r\n  margin-bottom: 1rem;\r\n  flex-wrap: wrap;\r\n}\r\n\r\n.setting-row:last-child {\r\n  margin-bottom: 0;\r\n}\r\n\r\n.setting-row label {\r\n  min-width: 120px;\r\n  font-weight: 600;\r\n  color: #555;\r\n  font-size: 0.9rem;\r\n}\r\n\r\n.toggle-label {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 0.5rem;\r\n  cursor: pointer;\r\n  min-width: auto !important;\r\n}\r\n\r\n.toggle-label input[type=\"checkbox\"] {\r\n  width: 18px;\r\n  height: 18px;\r\n  accent-color: #667eea;\r\n}\r\n\r\n.setting-row input[type=\"range\"] {\r\n  flex: 1;\r\n  min-width: 150px;\r\n}\r\n\r\n.setting-row select {\r\n  min-width: 120px;\r\n  max-width: 200px;\r\n}\r\n\r\n.setting-row span {\r\n  font-weight: 600;\r\n  color: #333;\r\n  min-width: 60px;\r\n  text-align: right;\r\n}\r\n\r\n.settings-footer {\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  padding: 1.5rem 2rem;\r\n  border-top: 1px solid #e9ecef;\r\n  background: #f8f9fa;\r\n  border-radius: 0 0 12px 12px;\r\n}\r\n\r\n.reset-button {\r\n  background: #6c757d;\r\n  color: white;\r\n  border: none;\r\n  padding: 0.8rem 1.5rem;\r\n  border-radius: 6px;\r\n  cursor: pointer;\r\n  font-weight: 500;\r\n  transition: all 0.2s ease;\r\n}\r\n\r\n.reset-button:hover {\r\n  background: #5a6268;\r\n  transform: translateY(-1px);\r\n}\r\n\r\n.action-buttons {\r\n  display: flex;\r\n  gap: 1rem;\r\n}\r\n\r\n.cancel-button {\r\n  background: #6c757d;\r\n  color: white;\r\n  border: none;\r\n  padding: 0.8rem 1.5rem;\r\n  border-radius: 6px;\r\n  cursor: pointer;\r\n  font-weight: 500;\r\n  transition: all 0.2s ease;\r\n}\r\n\r\n.cancel-button:hover {\r\n  background: #5a6268;\r\n  transform: translateY(-1px);\r\n}\r\n\r\n.save-button {\r\n  background: linear-gradient(45deg, #667eea, #764ba2);\r\n  color: white;\r\n  border: none;\r\n  padding: 0.8rem 1.5rem;\r\n  border-radius: 6px;\r\n  cursor: pointer;\r\n  font-weight: 500;\r\n  transition: all 0.2s ease;\r\n}\r\n\r\n.save-button:hover {\r\n  transform: translateY(-1px);\r\n  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);\r\n}\r\n\r\n.controls-header {\r\n  display: flex;\r\n  justify-content: flex-end;\r\n  margin-bottom: 1rem;\r\n}\r\n\r\n.settings-button {\r\n  background: linear-gradient(45deg, #6c757d, #868e96);\r\n  color: white;\r\n  border: none;\r\n  padding: 0.6rem 1rem;\r\n  border-radius: 6px;\r\n  cursor: pointer;\r\n  font-weight: 500;\r\n  font-size: 0.9rem;\r\n  transition: all 0.2s ease;\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 0.5rem;\r\n}\r\n\r\n.settings-button:hover {\r\n  background: linear-gradient(45deg, #5a6268, #6c757d);\r\n  transform: translateY(-1px);\r\n  box-shadow: 0 2px 8px rgba(108, 117, 125, 0.3);\r\n}\r\n\r\n@media (max-width: 768px) {\r\n  .settings-panel {\r\n    width: 95vw;\r\n    max-height: 95vh;\r\n  }\r\n\r\n  .settings-content {\r\n    padding: 1rem;\r\n  }\r\n\r\n  .device-selection {\r\n    grid-template-columns: 1fr;\r\n    gap: 1rem;\r\n  }\r\n\r\n  .setting-row {\r\n    flex-direction: column;\r\n    align-items: flex-start;\r\n    gap: 0.5rem;\r\n  }\r\n\r\n  .setting-row label {\r\n    min-width: auto;\r\n  }\r\n\r\n  .setting-row input[type=\"range\"] {\r\n    width: 100%;\r\n  }\r\n\r\n  .settings-footer {\r\n    flex-direction: column;\r\n    gap: 1rem;\r\n  }\r\n\r\n  .action-buttons {\r\n    width: 100%;\r\n    justify-content: space-between;\r\n  }\r\n}\r\n\r\n/* Audio Visualizer Styles */\r\n.audio-visualizer {\r\n  width: 100%;\r\n}\r\n\r\n.visualizer-header {\r\n  display: flex;\r\n  justify-content: space-between;\r\n  align-items: center;\r\n  margin-bottom: 1rem;\r\n}\r\n\r\n.visualizer-header h3 {\r\n  margin: 0;\r\n  color: #333;\r\n  font-size: 1.2rem;\r\n  font-weight: 600;\r\n}\r\n\r\n.visualizer-controls {\r\n  display: flex;\r\n  gap: 0.5rem;\r\n}\r\n\r\n.visualizer-controls button {\r\n  background: #f8f9fa;\r\n  border: 1px solid #dee2e6;\r\n  border-radius: 4px;\r\n  padding: 0.5rem 0.75rem;\r\n  cursor: pointer;\r\n  font-size: 1rem;\r\n  transition: all 0.2s ease;\r\n}\r\n\r\n.visualizer-controls button:hover {\r\n  background: #e9ecef;\r\n  border-color: #adb5bd;\r\n}\r\n\r\n.visualizer-controls button.active {\r\n  background: linear-gradient(45deg, #667eea, #764ba2);\r\n  color: white;\r\n  border-color: #667eea;\r\n}\r\n\r\n.visualizer-canvas {\r\n  display: block;\r\n  width: 100%;\r\n  border: 1px solid #333;\r\n  border-radius: 4px;\r\n  background-color: #1a1a1a;\r\n  margin-bottom: 1rem;\r\n}\r\n\r\n.visualizer-settings {\r\n  display: flex;\r\n  gap: 2rem;\r\n  align-items: center;\r\n  justify-content: center;\r\n}\r\n\r\n.setting-group {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 0.75rem;\r\n  font-size: 0.9rem;\r\n  color: #666;\r\n}\r\n\r\n.setting-group label {\r\n  font-weight: 500;\r\n  min-width: 80px;\r\n}\r\n\r\n.setting-group input[type=\"range\"] {\r\n  width: 120px;\r\n  accent-color: #667eea;\r\n}\r\n\r\n.setting-group span {\r\n  min-width: 40px;\r\n  font-weight: 600;\r\n  color: #333;\r\n}\r\n\r\n@media (max-width: 768px) {\r\n  .visualizer-settings {\r\n    flex-direction: column;\r\n    gap: 1rem;\r\n  }\r\n\r\n  .visualizer-header {\r\n    flex-direction: column;\r\n    gap: 1rem;\r\n    align-items: stretch;\r\n  }\r\n\r\n  .visualizer-controls {\r\n    justify-content: center;\r\n  }\r\n}"],"sourceRoot":""}]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 
@@ -36061,6 +36167,8 @@ const App = () => {
     const [metrics, setMetrics] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
     const [error, setError] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
     const [status, setStatus] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)('Initializing...');
+    const [audioData, setAudioData] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
+    const [sampleRate, setSampleRate] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(48000);
     (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
         // Set up event listeners
         window.electronAPI.audio.onStreamingStarted(() => {
@@ -36078,6 +36186,10 @@ const App = () => {
             setError(errorMessage);
             setStatus(`Error: ${errorMessage}`);
         });
+        window.electronAPI.audio.onAudioDataUpdate((data) => {
+            setAudioData(new Float32Array(data.data));
+            setSampleRate(data.sampleRate);
+        });
         // Initialize device info
         loadDeviceInfo();
         return () => {
@@ -36086,6 +36198,7 @@ const App = () => {
             window.electronAPI.audio.removeAllListeners('audio:streaming-stopped');
             window.electronAPI.audio.removeAllListeners('audio:performance-update');
             window.electronAPI.audio.removeAllListeners('audio:error');
+            window.electronAPI.audio.removeAllListeners('audio:data-update');
         };
     }, []);
     const loadDeviceInfo = async () => {
@@ -36157,7 +36270,7 @@ const App = () => {
             return 'active';
         return 'inactive';
     };
-    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "app", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("header", { className: "app-header", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("h1", { children: "OyemeBien" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("p", { children: "Real-time Audio Enhancement" })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("main", { className: "app-main", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_Dashboard__WEBPACK_IMPORTED_MODULE_3__["default"], { status: getAudioStatus(), statusMessage: status, error: error, isConnected: isConnected, isStreaming: isStreaming, deviceInfo: deviceInfo, metrics: metrics, onCreateDevice: handleCreateDevice, onStartStreaming: handleStartStreaming, onStopStreaming: handleStopStreaming, onTestDevice: handleTestDevice, onClearError: () => setError(null) }) })] }));
+    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "app", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("header", { className: "app-header", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("h1", { children: "OyemeBien" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("p", { children: "Real-time Audio Enhancement" })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("main", { className: "app-main", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_Dashboard__WEBPACK_IMPORTED_MODULE_3__["default"], { status: getAudioStatus(), statusMessage: status, error: error, isConnected: isConnected, isStreaming: isStreaming, deviceInfo: deviceInfo, metrics: metrics, audioData: audioData, sampleRate: sampleRate, onCreateDevice: handleCreateDevice, onStartStreaming: handleStartStreaming, onStopStreaming: handleStopStreaming, onTestDevice: handleTestDevice, onClearError: () => setError(null) }) })] }));
 };
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (App);
 
@@ -36216,6 +36329,210 @@ const AudioMetrics = ({ metrics }) => {
 
 /***/ }),
 
+/***/ "./src/renderer/components/AudioVisualizer.tsx":
+/*!*****************************************************!*\
+  !*** ./src/renderer/components/AudioVisualizer.tsx ***!
+  \*****************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react/jsx-runtime */ "./node_modules/react/jsx-runtime.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_1__);
+
+
+const AudioVisualizer = ({ audioData, sampleRate = 48000, isActive = false, width = 400, height = 200, showWaveform = true, showSpectrum = true, backgroundColor = '#1a1a1a', waveformColor = '#00ff88', spectrumColor = '#0088ff' }) => {
+    const canvasRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+    const animationFrameRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)();
+    // Visualization state
+    const [config, setConfig] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)({
+        mode: showWaveform && showSpectrum ? 'both' : showWaveform ? 'waveform' : 'spectrum',
+        sensitivity: 1.0,
+        smoothing: 0.8,
+        fftSize: 2048,
+        frequencyRange: [80, 8000], // Speech frequency range per AUDIO_PROCESSING.md
+        timeWindow: 50 // 50ms window for real-time display
+    });
+    // Audio analysis state
+    const waveformData = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Float32Array(width));
+    const spectrumData = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Float32Array(config.fftSize / 2));
+    const smoothedSpectrum = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Float32Array(config.fftSize / 2));
+    // FFT implementation for spectrum analysis
+    const analyzeSpectrum = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((audioBuffer) => {
+        if (!audioBuffer || audioBuffer.length === 0) {
+            return new Float32Array(config.fftSize / 2);
+        }
+        // Simple magnitude spectrum calculation
+        // In a real implementation, you would use a proper FFT library
+        const spectrum = new Float32Array(config.fftSize / 2);
+        const windowSize = Math.min(audioBuffer.length, config.fftSize);
+        // Apply window function (Hann window)
+        const windowed = new Float32Array(windowSize);
+        for (let i = 0; i < windowSize; i++) {
+            const windowCoeff = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (windowSize - 1));
+            windowed[i] = audioBuffer[i] * windowCoeff;
+        }
+        // Simple magnitude calculation (placeholder for proper FFT)
+        for (let i = 0; i < spectrum.length; i++) {
+            let real = 0, imag = 0;
+            const freq = i / spectrum.length;
+            for (let j = 0; j < windowSize; j++) {
+                const angle = -2 * Math.PI * freq * j;
+                real += windowed[j] * Math.cos(angle);
+                imag += windowed[j] * Math.sin(angle);
+            }
+            spectrum[i] = Math.sqrt(real * real + imag * imag) / windowSize;
+        }
+        return spectrum;
+    }, [config.fftSize]);
+    // Apply smoothing to spectrum data
+    const applySmoothing = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((newSpectrum) => {
+        const smoothed = smoothedSpectrum.current;
+        const alpha = 1 - config.smoothing;
+        for (let i = 0; i < newSpectrum.length; i++) {
+            smoothed[i] = alpha * newSpectrum[i] + config.smoothing * smoothed[i];
+        }
+        return smoothed;
+    }, [config.smoothing]);
+    // Update waveform data for display
+    const updateWaveform = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((audioBuffer) => {
+        if (!audioBuffer)
+            return;
+        const waveform = waveformData.current;
+        const step = audioBuffer.length / waveform.length;
+        for (let i = 0; i < waveform.length; i++) {
+            const index = Math.floor(i * step);
+            waveform[i] = audioBuffer[index] || 0;
+        }
+    }, []);
+    // Render the visualization
+    const render = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
+        const canvas = canvasRef.current;
+        if (!canvas)
+            return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx)
+            return;
+        // Clear canvas
+        ctx.fillStyle = backgroundColor;
+        ctx.fillRect(0, 0, width, height);
+        if (!isActive || !audioData) {
+            // Show inactive state
+            ctx.fillStyle = '#333';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Audio Visualizer (Inactive)', width / 2, height / 2);
+            return;
+        }
+        // Update data
+        updateWaveform(audioData);
+        const spectrum = analyzeSpectrum(audioData);
+        const smoothedSpec = applySmoothing(spectrum);
+        // Determine layout based on mode
+        const showBoth = config.mode === 'both';
+        const waveformHeight = showBoth ? height * 0.4 : height;
+        const spectrumHeight = showBoth ? height * 0.4 : height;
+        const waveformY = 0;
+        const spectrumY = showBoth ? height * 0.6 : 0;
+        // Render waveform
+        if (config.mode === 'waveform' || config.mode === 'both') {
+            ctx.strokeStyle = waveformColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            const waveform = waveformData.current;
+            const centerY = waveformY + waveformHeight / 2;
+            const amplitude = waveformHeight * 0.4 * config.sensitivity;
+            for (let i = 0; i < waveform.length; i++) {
+                const x = (i / waveform.length) * width;
+                const y = centerY + waveform[i] * amplitude;
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                }
+                else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+            // Add zero line
+            ctx.strokeStyle = '#444';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(width, centerY);
+            ctx.stroke();
+        }
+        // Render spectrum
+        if (config.mode === 'spectrum' || config.mode === 'both') {
+            const [minFreq, maxFreq] = config.frequencyRange;
+            const nyquist = sampleRate / 2;
+            const startBin = Math.floor((minFreq / nyquist) * smoothedSpec.length);
+            const endBin = Math.ceil((maxFreq / nyquist) * smoothedSpec.length);
+            const binCount = endBin - startBin;
+            // Draw spectrum bars
+            ctx.fillStyle = spectrumColor;
+            const barWidth = width / binCount;
+            for (let i = 0; i < binCount; i++) {
+                const binIndex = startBin + i;
+                const magnitude = smoothedSpec[binIndex] || 0;
+                const barHeight = magnitude * spectrumHeight * config.sensitivity * 10; // Scale for visibility
+                const x = i * barWidth;
+                const y = spectrumY + spectrumHeight - barHeight;
+                ctx.fillRect(x, y, barWidth - 1, barHeight);
+            }
+            // Add frequency labels
+            if (config.mode === 'spectrum') {
+                ctx.fillStyle = '#888';
+                ctx.font = '10px Arial';
+                ctx.textAlign = 'left';
+                ctx.fillText(`${minFreq}Hz`, 5, spectrumY + spectrumHeight - 5);
+                ctx.textAlign = 'right';
+                ctx.fillText(`${maxFreq}Hz`, width - 5, spectrumY + spectrumHeight - 5);
+            }
+        }
+        // Add mode indicator
+        ctx.fillStyle = '#888';
+        ctx.font = '12px Arial';
+        ctx.textAlign = 'right';
+        ctx.fillText(config.mode.toUpperCase(), width - 10, 20);
+    }, [audioData, isActive, config, width, height, sampleRate, backgroundColor, waveformColor, spectrumColor, updateWaveform, analyzeSpectrum, applySmoothing]);
+    // Animation loop
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+        const animate = () => {
+            render();
+            if (isActive) {
+                animationFrameRef.current = requestAnimationFrame(animate);
+            }
+        };
+        if (isActive) {
+            animate();
+        }
+        else {
+            render(); // Render inactive state
+        }
+        return () => {
+            if (animationFrameRef.current) {
+                cancelAnimationFrame(animationFrameRef.current);
+            }
+        };
+    }, [isActive, render]);
+    // Configuration update handlers
+    const updateConfig = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((updates) => {
+        setConfig(prev => ({ ...prev, ...updates }));
+    }, []);
+    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "audio-visualizer", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "visualizer-header", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("h3", { children: "Audio Visualizer" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "visualizer-controls", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: config.mode === 'waveform' ? 'active' : '', onClick: () => updateConfig({ mode: 'waveform' }), title: "Waveform View", children: "\uD83D\uDCC8" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: config.mode === 'spectrum' ? 'active' : '', onClick: () => updateConfig({ mode: 'spectrum' }), title: "Spectrum View", children: "\uD83D\uDCCA" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: config.mode === 'both' ? 'active' : '', onClick: () => updateConfig({ mode: 'both' }), title: "Combined View", children: "\uD83D\uDCCB" })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("canvas", { ref: canvasRef, width: width, height: height, className: "visualizer-canvas", style: {
+                    border: '1px solid #333',
+                    borderRadius: '4px',
+                    backgroundColor: backgroundColor
+                } }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "visualizer-settings", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "setting-group", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("label", { children: "Sensitivity" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("input", { type: "range", min: "0.1", max: "3.0", step: "0.1", value: config.sensitivity, onChange: (e) => updateConfig({ sensitivity: parseFloat(e.target.value) }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: config.sensitivity.toFixed(1) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "setting-group", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("label", { children: "Smoothing" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("input", { type: "range", min: "0.0", max: "0.95", step: "0.05", value: config.smoothing, onChange: (e) => updateConfig({ smoothing: parseFloat(e.target.value) }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { children: [(config.smoothing * 100).toFixed(0), "%"] })] })] })] }));
+};
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (AudioVisualizer);
+
+
+/***/ }),
+
 /***/ "./src/renderer/components/Dashboard.tsx":
 /*!***********************************************!*\
   !*** ./src/renderer/components/Dashboard.tsx ***!
@@ -36234,6 +36551,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _DeviceInfo__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./DeviceInfo */ "./src/renderer/components/DeviceInfo.tsx");
 /* harmony import */ var _AudioMetrics__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./AudioMetrics */ "./src/renderer/components/AudioMetrics.tsx");
 /* harmony import */ var _SettingsPanel__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./SettingsPanel */ "./src/renderer/components/SettingsPanel.tsx");
+/* harmony import */ var _AudioVisualizer__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./AudioVisualizer */ "./src/renderer/components/AudioVisualizer.tsx");
 
 
 
@@ -36241,7 +36559,8 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
-const Dashboard = ({ status, statusMessage, error, isConnected, isStreaming, deviceInfo, metrics, onCreateDevice, onStartStreaming, onStopStreaming, onTestDevice, onClearError }) => {
+
+const Dashboard = ({ status, statusMessage, error, isConnected, isStreaming, deviceInfo, metrics, audioData, sampleRate, onCreateDevice, onStartStreaming, onStopStreaming, onTestDevice, onClearError }) => {
     const [isSettingsOpen, setIsSettingsOpen] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(false);
     const handleSaveSettings = async (settings) => {
         try {
@@ -36260,7 +36579,7 @@ const Dashboard = ({ status, statusMessage, error, isConnected, isStreaming, dev
                                 temporalStability: metrics.temporalStability,
                                 dynamicRange: metrics.dynamicRange,
                                 voiceActivity: metrics.voiceActivity
-                            } : undefined, onClearError: onClearError }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "dashboard-section controls", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "controls-header", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: "settings-button", onClick: () => setIsSettingsOpen(true), title: "Audio Settings", children: "\u2699\uFE0F Settings" }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_AudioControls__WEBPACK_IMPORTED_MODULE_3__["default"], { isConnected: isConnected, isStreaming: isStreaming, hasVirtualDevice: deviceInfo?.virtualDevice || false, onCreateDevice: onCreateDevice, onStartStreaming: onStartStreaming, onStopStreaming: onStopStreaming, onTestDevice: onTestDevice })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "dashboard-section device-info", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_DeviceInfo__WEBPACK_IMPORTED_MODULE_4__["default"], { deviceInfo: deviceInfo }) }), metrics && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "dashboard-section metrics", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_AudioMetrics__WEBPACK_IMPORTED_MODULE_5__["default"], { metrics: metrics }) }))] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_SettingsPanel__WEBPACK_IMPORTED_MODULE_6__["default"], { isOpen: isSettingsOpen, onClose: () => setIsSettingsOpen(false), onSave: handleSaveSettings })] }));
+                            } : undefined, onClearError: onClearError }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "dashboard-section controls", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "controls-header", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { className: "settings-button", onClick: () => setIsSettingsOpen(true), title: "Audio Settings", children: "\u2699\uFE0F Settings" }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_AudioControls__WEBPACK_IMPORTED_MODULE_3__["default"], { isConnected: isConnected, isStreaming: isStreaming, hasVirtualDevice: deviceInfo?.virtualDevice || false, onCreateDevice: onCreateDevice, onStartStreaming: onStartStreaming, onStopStreaming: onStopStreaming, onTestDevice: onTestDevice })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "dashboard-section device-info", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_DeviceInfo__WEBPACK_IMPORTED_MODULE_4__["default"], { deviceInfo: deviceInfo }) }), metrics && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "dashboard-section metrics", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_AudioMetrics__WEBPACK_IMPORTED_MODULE_5__["default"], { metrics: metrics }) })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "dashboard-section visualizer", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_AudioVisualizer__WEBPACK_IMPORTED_MODULE_7__["default"], { audioData: audioData, sampleRate: sampleRate, isActive: isStreaming, width: 800, height: 300, showWaveform: true, showSpectrum: true, backgroundColor: "#1a1a1a", waveformColor: "#00ff88", spectrumColor: "#0088ff" }) })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_SettingsPanel__WEBPACK_IMPORTED_MODULE_6__["default"], { isOpen: isSettingsOpen, onClose: () => setIsSettingsOpen(false), onSave: handleSaveSettings })] }));
 };
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (Dashboard);
 

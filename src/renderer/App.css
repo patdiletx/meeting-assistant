@@ -43,7 +43,7 @@
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto auto auto auto;
   gap: 2rem;
   height: 100%;
 }
@@ -69,6 +69,10 @@
 
 .dashboard-section.metrics {
   grid-column: 2;
+}
+
+.dashboard-section.visualizer {
+  grid-column: 1 / -1;
 }
 
 /* Status Section */
@@ -778,5 +782,107 @@
   .action-buttons {
     width: 100%;
     justify-content: space-between;
+  }
+}
+
+/* Audio Visualizer Styles */
+.audio-visualizer {
+  width: 100%;
+}
+
+.visualizer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.visualizer-header h3 {
+  margin: 0;
+  color: #333;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.visualizer-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.visualizer-controls button {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+}
+
+.visualizer-controls button:hover {
+  background: #e9ecef;
+  border-color: #adb5bd;
+}
+
+.visualizer-controls button.active {
+  background: linear-gradient(45deg, #667eea, #764ba2);
+  color: white;
+  border-color: #667eea;
+}
+
+.visualizer-canvas {
+  display: block;
+  width: 100%;
+  border: 1px solid #333;
+  border-radius: 4px;
+  background-color: #1a1a1a;
+  margin-bottom: 1rem;
+}
+
+.visualizer-settings {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.setting-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.setting-group label {
+  font-weight: 500;
+  min-width: 80px;
+}
+
+.setting-group input[type="range"] {
+  width: 120px;
+  accent-color: #667eea;
+}
+
+.setting-group span {
+  min-width: 40px;
+  font-weight: 600;
+  color: #333;
+}
+
+@media (max-width: 768px) {
+  .visualizer-settings {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .visualizer-header {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .visualizer-controls {
+    justify-content: center;
   }
 }

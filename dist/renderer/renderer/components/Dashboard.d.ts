@@ -8,6 +8,8 @@ interface DashboardProps {
     isStreaming: boolean;
     deviceInfo: any;
     metrics: any;
+    audioData: Float32Array | null;
+    sampleRate: number;
     onCreateDevice: () => Promise<void>;
     onStartStreaming: () => Promise<void>;
     onStopStreaming: () => Promise<void>;
