@@ -13,6 +13,9 @@ const audioAPI = {
     stopStreaming: () => electron_1.ipcRenderer.invoke('audio:stop-streaming'),
     getDeviceInfo: () => electron_1.ipcRenderer.invoke('audio:get-device-info'),
     getPerformanceMetrics: () => electron_1.ipcRenderer.invoke('audio:get-performance-metrics'),
+    getDetailedPerformanceMetrics: () => electron_1.ipcRenderer.invoke('audio:get-detailed-performance-metrics'),
+    getPerformanceHistory: () => electron_1.ipcRenderer.invoke('audio:get-performance-history'),
+    resetPerformanceCounters: () => electron_1.ipcRenderer.invoke('audio:reset-performance-counters'),
     testDevice: () => electron_1.ipcRenderer.invoke('audio:test-device'),
     shutdown: () => electron_1.ipcRenderer.invoke('audio:shutdown'),
     // Additional APIs for onboarding
@@ -33,6 +36,18 @@ const audioAPI = {
     onPerformanceUpdate: (callback) => {
         electron_1.ipcRenderer.on('audio:performance-update', (_, metrics) => callback(metrics));
     },
+    onPerformanceAlert: (callback) => {
+        electron_1.ipcRenderer.on('audio:performance-alert', (_, alert) => callback(alert));
+    },
+    onBufferUnderrun: (callback) => {
+        electron_1.ipcRenderer.on('audio:buffer-underrun', (_, count) => callback(count));
+    },
+    onBufferOverrun: (callback) => {
+        electron_1.ipcRenderer.on('audio:buffer-overrun', (_, count) => callback(count));
+    },
+    onDroppedFrame: (callback) => {
+        electron_1.ipcRenderer.on('audio:dropped-frame', (_, count) => callback(count));
+    },
     onError: (callback) => {
         electron_1.ipcRenderer.on('audio:error', (_, error) => callback(error));
     },
@@ -42,6 +57,13 @@ const audioAPI = {
     // Remove listeners
     removeAllListeners: (channel) => {
         electron_1.ipcRenderer.removeAllListeners(channel);
+    },
+    // Generic event listener methods
+    on: (channel, callback) => {
+        electron_1.ipcRenderer.on(channel, (_, ...args) => callback(...args));
+    },
+    off: (channel, callback) => {
+        electron_1.ipcRenderer.off(channel, callback);
     }
 };
 // Permissions API for the renderer process

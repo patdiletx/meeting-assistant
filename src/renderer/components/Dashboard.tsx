@@ -31,6 +31,7 @@ interface DashboardProps {
   onStopStreaming: () => Promise<void>;
   onTestDevice: () => Promise<void>;
   onClearError: () => void;
+  onResetPerformanceCounters?: () => Promise<void>;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
@@ -47,7 +48,8 @@ const Dashboard: React.FC<DashboardProps> = ({
   onStartStreaming,
   onStopStreaming,
   onTestDevice,
-  onClearError
+  onClearError,
+  onResetPerformanceCounters
 }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<AudioProblem>>(new Set());
@@ -280,7 +282,10 @@ const Dashboard: React.FC<DashboardProps> = ({
         {/* Performance Metrics */}
         {metrics && (
           <div className="dashboard-section metrics">
-            <AudioMetrics metrics={metrics} />
+            <AudioMetrics
+              metrics={metrics}
+              onResetCounters={onResetPerformanceCounters}
+            />
           </div>
         )}
 

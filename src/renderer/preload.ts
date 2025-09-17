@@ -13,6 +13,9 @@ const audioAPI = {
   stopStreaming: () => ipcRenderer.invoke('audio:stop-streaming'),
   getDeviceInfo: () => ipcRenderer.invoke('audio:get-device-info'),
   getPerformanceMetrics: () => ipcRenderer.invoke('audio:get-performance-metrics'),
+  getDetailedPerformanceMetrics: () => ipcRenderer.invoke('audio:get-detailed-performance-metrics'),
+  getPerformanceHistory: () => ipcRenderer.invoke('audio:get-performance-history'),
+  resetPerformanceCounters: () => ipcRenderer.invoke('audio:reset-performance-counters'),
   testDevice: () => ipcRenderer.invoke('audio:test-device'),
   shutdown: () => ipcRenderer.invoke('audio:shutdown'),
 
@@ -35,6 +38,18 @@ const audioAPI = {
   onPerformanceUpdate: (callback: (metrics: any) => void) => {
     ipcRenderer.on('audio:performance-update', (_, metrics) => callback(metrics));
   },
+  onPerformanceAlert: (callback: (alert: any) => void) => {
+    ipcRenderer.on('audio:performance-alert', (_, alert) => callback(alert));
+  },
+  onBufferUnderrun: (callback: (count: number) => void) => {
+    ipcRenderer.on('audio:buffer-underrun', (_, count) => callback(count));
+  },
+  onBufferOverrun: (callback: (count: number) => void) => {
+    ipcRenderer.on('audio:buffer-overrun', (_, count) => callback(count));
+  },
+  onDroppedFrame: (callback: (count: number) => void) => {
+    ipcRenderer.on('audio:dropped-frame', (_, count) => callback(count));
+  },
   onError: (callback: (error: string) => void) => {
     ipcRenderer.on('audio:error', (_, error) => callback(error));
   },
@@ -45,6 +60,18 @@ const audioAPI = {
   // Remove listeners
   removeAllListeners: (channel: string) => {
     ipcRenderer.removeAllListeners(channel);
+  },
+
+  // Generic event listener methods
+  on: (channel: string, callback: (...args: any[]) => void) => {
+    ipcRenderer.on(channel, (_, ...args) => callback(...args));
+  },
+  off: (channel: string, callback?: (...args: any[]) => void) => {
+    if (callback) {
+      ipcRenderer.off(channel, callback);
+    } else {
+      ipcRenderer.removeAllListeners(channel);
+    }
   }
 };
 

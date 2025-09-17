@@ -1,0 +1,7 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const jsx_runtime_1 = require("react/jsx-runtime");
+const AudioControls = ({ isConnected, isStreaming, hasVirtualDevice, onCreateDevice, onStartStreaming, onStopStreaming, onTestDevice, disabled = false }) => {
+    return ((0, jsx_runtime_1.jsxs)("section", { className: "control-section", children: [(0, jsx_runtime_1.jsx)("h2", { children: "Audio Device Control" }), (0, jsx_runtime_1.jsxs)("div", { className: "button-group", children: [(0, jsx_runtime_1.jsx)("button", { onClick: onCreateDevice, disabled: disabled || !isConnected || hasVirtualDevice, className: "btn btn-primary", title: hasVirtualDevice ? 'Virtual device already created' : 'Create virtual audio device', children: "Create Virtual Device" }), (0, jsx_runtime_1.jsx)("button", { onClick: onStartStreaming, disabled: disabled || !hasVirtualDevice || isStreaming, className: "btn btn-success", title: !hasVirtualDevice ? 'Create virtual device first' : 'Start audio enhancement', children: "Start Enhancement" }), (0, jsx_runtime_1.jsx)("button", { onClick: onStopStreaming, disabled: disabled || !isStreaming, className: "btn btn-warning", title: "Stop audio enhancement", children: "Stop Enhancement" }), (0, jsx_runtime_1.jsx)("button", { onClick: onTestDevice, disabled: disabled || !hasVirtualDevice, className: "btn btn-info", title: !hasVirtualDevice ? 'Create virtual device first' : 'Test audio device functionality', children: "Test Device" })] })] }));
+};
+exports.default = AudioControls;

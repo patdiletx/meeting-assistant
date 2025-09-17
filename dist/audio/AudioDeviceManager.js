@@ -10,21 +10,19 @@ const events_1 = require("events");
 const WindowsVirtualDevice_1 = require("./platform/WindowsVirtualDevice");
 const MacOSVirtualDevice_1 = require("./platform/MacOSVirtualDevice");
 const LinuxVirtualDevice_1 = require("./platform/LinuxVirtualDevice");
+const PerformanceMonitor_1 = require("./PerformanceMonitor");
 class AudioDeviceManager extends events_1.EventEmitter {
     constructor(config) {
         super();
         this.currentDevice = null;
-        this.performanceMonitor = null;
+        this.performanceMonitorInstance = null;
         this.config = config;
         this.platform = config.platform || this.detectPlatform();
-        this.performanceMetrics = {
-            cpuUsage: 0,
-            memoryUsage: 0,
-            audioLatency: 0,
-            qualityImprovement: 0,
-            processingStability: 100,
-            powerConsumption: 0
-        };
+        // Initialize performance monitor if enabled
+        if (config.enablePerformanceMonitoring) {
+            this.performanceMonitorInstance = new PerformanceMonitor_1.PerformanceMonitor(1000, 300);
+            this.setupPerformanceMonitorEvents();
+        }
     }
     /**
      * Create and initialize a virtual audio device
@@ -39,8 +37,8 @@ class AudioDeviceManager extends events_1.EventEmitter {
             // Initialize the device
             const handle = await this.currentDevice.initialize();
             // Start performance monitoring if enabled
-            if (this.config.enablePerformanceMonitoring) {
-                this.startPerformanceMonitoring();
+            if (this.config.enablePerformanceMonitoring && this.performanceMonitorInstance) {
+                this.performanceMonitorInstance.start();
             }
             this.emit('device-created', handle);
             return handle;
@@ -58,7 +56,22 @@ class AudioDeviceManager extends events_1.EventEmitter {
             throw new Error('No virtual device created');
         }
         try {
-            await this.currentDevice.startStreaming(callback);
+            // Wrap the callback to measure performance
+            const wrappedCallback = (inputBuffer, outputBuffer) => {
+                const startTime = performance.now();
+                // Record input timestamp for latency measurement
+                if (this.performanceMonitorInstance) {
+                    this.performanceMonitorInstance.recordLatencyMeasurement(inputBuffer.timestamp, performance.now(), inputBuffer.frameCount);
+                }
+                // Execute original callback
+                callback(inputBuffer, outputBuffer);
+                // Record processing time
+                const processingTime = performance.now() - startTime;
+                if (this.performanceMonitorInstance) {
+                    this.performanceMonitorInstance.recordAudioProcessingTime(processingTime);
+                }
+            };
+            await this.currentDevice.startStreaming(wrappedCallback);
             this.emit('streaming-started');
         }
         catch (error) {
@@ -88,9 +101,9 @@ class AudioDeviceManager extends events_1.EventEmitter {
     async shutdown() {
         try {
             // Stop performance monitoring
-            if (this.performanceMonitor) {
-                clearInterval(this.performanceMonitor);
-                this.performanceMonitor = null;
+            if (this.performanceMonitorInstance) {
+                this.performanceMonitorInstance.stop();
+                this.performanceMonitorInstance = null;
             }
             // Shutdown device
             if (this.currentDevice) {
@@ -139,7 +152,18 @@ class AudioDeviceManager extends events_1.EventEmitter {
      * Get current performance metrics
      */
     getPerformanceMetrics() {
-        return { ...this.performanceMetrics };
+        if (this.performanceMonitorInstance) {
+            return this.performanceMonitorInstance.getCurrentMetrics();
+        }
+        // Fallback to default metrics if performance monitoring is disabled
+        return {
+            cpuUsage: 0,
+            memoryUsage: 0,
+            audioLatency: 0,
+            qualityImprovement: 0,
+            processingStability: 100,
+            powerConsumption: 0
+        };
     }
     /**
      * Check if device is currently streaming
@@ -243,26 +267,77 @@ class AudioDeviceManager extends events_1.EventEmitter {
             });
         });
     }
-    startPerformanceMonitoring() {
-        this.performanceMonitor = setInterval(() => {
-            this.updatePerformanceMetrics();
-        }, 1000); // Update every second
+    /**
+     * Get detailed performance metrics
+     */
+    getDetailedPerformanceMetrics() {
+        if (this.performanceMonitorInstance) {
+            return this.performanceMonitorInstance.getDetailedMetrics();
+        }
+        return null;
     }
-    updatePerformanceMetrics() {
-        // In real implementation, these would be actual measurements
-        // Simulate CPU usage measurement
-        this.performanceMetrics.cpuUsage = Math.random() * 5; // 0-5% CPU
-        // Simulate memory usage measurement
-        this.performanceMetrics.memoryUsage = 150 + Math.random() * 50; // 150-200MB
-        // Simulate latency measurement
-        this.performanceMetrics.audioLatency = 15 + Math.random() * 10; // 15-25ms
-        // Simulate quality improvement
-        this.performanceMetrics.qualityImprovement = 8 + Math.random() * 4; // 8-12dB
-        // Simulate stability
-        this.performanceMetrics.processingStability = 98 + Math.random() * 2; // 98-100%
-        // Simulate power consumption
-        this.performanceMetrics.powerConsumption = 200 + Math.random() * 100; // 200-300mW
-        this.emit('performance-update', this.performanceMetrics);
+    /**
+     * Get performance history
+     */
+    getPerformanceHistory() {
+        if (this.performanceMonitorInstance) {
+            return this.performanceMonitorInstance.getHistory();
+        }
+        return null;
+    }
+    /**
+     * Reset performance counters
+     */
+    resetPerformanceCounters() {
+        if (this.performanceMonitorInstance) {
+            this.performanceMonitorInstance.resetCounters();
+        }
+    }
+    /**
+     * Report buffer underrun to performance monitor
+     */
+    reportBufferUnderrun() {
+        if (this.performanceMonitorInstance) {
+            this.performanceMonitorInstance.reportBufferUnderrun();
+        }
+    }
+    /**
+     * Report buffer overrun to performance monitor
+     */
+    reportBufferOverrun() {
+        if (this.performanceMonitorInstance) {
+            this.performanceMonitorInstance.reportBufferOverrun();
+        }
+    }
+    /**
+     * Report dropped frame to performance monitor
+     */
+    reportDroppedFrame() {
+        if (this.performanceMonitorInstance) {
+            this.performanceMonitorInstance.reportDroppedFrame();
+        }
+    }
+    /**
+     * Setup performance monitor event forwarding
+     */
+    setupPerformanceMonitorEvents() {
+        if (!this.performanceMonitorInstance)
+            return;
+        this.performanceMonitorInstance.on('metrics-updated', (metrics) => {
+            this.emit('performance-update', metrics);
+        });
+        this.performanceMonitorInstance.on('performance-alert', (alert) => {
+            this.emit('performance-alert', alert);
+        });
+        this.performanceMonitorInstance.on('buffer-underrun', (count) => {
+            this.emit('buffer-underrun', count);
+        });
+        this.performanceMonitorInstance.on('buffer-overrun', (count) => {
+            this.emit('buffer-overrun', count);
+        });
+        this.performanceMonitorInstance.on('dropped-frame', (count) => {
+            this.emit('dropped-frame', count);
+        });
     }
     /**
      * Static factory method for easy instantiation

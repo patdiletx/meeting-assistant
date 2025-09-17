@@ -99,6 +99,22 @@ class OyemeBienApp {
         this.sendToRenderer('audio:performance-update', metrics);
       });
 
+      this.audioManager.on('performance-alert', (alert) => {
+        this.sendToRenderer('audio:performance-alert', alert);
+      });
+
+      this.audioManager.on('buffer-underrun', (count) => {
+        this.sendToRenderer('audio:buffer-underrun', count);
+      });
+
+      this.audioManager.on('buffer-overrun', (count) => {
+        this.sendToRenderer('audio:buffer-overrun', count);
+      });
+
+      this.audioManager.on('dropped-frame', (count) => {
+        this.sendToRenderer('audio:dropped-frame', count);
+      });
+
       this.audioManager.on('device-error', (error) => {
         this.sendToRenderer('audio:error', error.message);
       });
@@ -168,6 +184,27 @@ class OyemeBienApp {
         throw new Error('Audio manager not initialized');
       }
       return this.audioManager.getPerformanceMetrics();
+    });
+
+    ipcMain.handle('audio:get-detailed-performance-metrics', () => {
+      if (!this.audioManager) {
+        throw new Error('Audio manager not initialized');
+      }
+      return this.audioManager.getDetailedPerformanceMetrics();
+    });
+
+    ipcMain.handle('audio:get-performance-history', () => {
+      if (!this.audioManager) {
+        throw new Error('Audio manager not initialized');
+      }
+      return this.audioManager.getPerformanceHistory();
+    });
+
+    ipcMain.handle('audio:reset-performance-counters', () => {
+      if (!this.audioManager) {
+        throw new Error('Audio manager not initialized');
+      }
+      this.audioManager.resetPerformanceCounters();
     });
 
     ipcMain.handle('audio:test-device', async () => {

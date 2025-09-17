@@ -12,6 +12,15 @@ interface AudioMetrics {
   qualityScore?: number;
   signalToNoiseRatio?: number;
   bufferUnderruns?: number;
+  bufferOverruns?: number;
+  droppedFrames?: number;
+  processingStability?: number;
+  powerConsumption?: number;
+  audioProcessingLoad?: number;
+  cpuTrend?: 'rising' | 'stable' | 'falling';
+  memoryTrend?: 'rising' | 'stable' | 'falling';
+  latencyTrend?: 'rising' | 'stable' | 'falling';
+  uptime?: number;
 }
 
 const App: React.FC = () => {
@@ -132,6 +141,17 @@ const App: React.FC = () => {
     }
   };
 
+  const handleResetPerformanceCounters = async () => {
+    try {
+      setStatus('Resetting performance counters...');
+      await window.electronAPI.audio.resetPerformanceCounters();
+      setStatus('Performance counters reset successfully');
+    } catch (err) {
+      setError(`Failed to reset performance counters: ${err}`);
+      setStatus('Failed to reset performance counters');
+    }
+  };
+
   const getAudioStatus = (): AudioStatus => {
     if (error) return 'error';
     if (isStreaming) return 'streaming';
@@ -232,6 +252,7 @@ const App: React.FC = () => {
           onStopStreaming={handleStopStreaming}
           onTestDevice={handleTestDevice}
           onClearError={() => setError(null)}
+          onResetPerformanceCounters={handleResetPerformanceCounters}
         />
       </main>
 
