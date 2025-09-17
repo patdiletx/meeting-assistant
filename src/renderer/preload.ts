@@ -16,6 +16,12 @@ const audioAPI = {
   testDevice: () => ipcRenderer.invoke('audio:test-device'),
   shutdown: () => ipcRenderer.invoke('audio:shutdown'),
 
+  // Additional APIs for onboarding
+  getAvailableDevices: () => ipcRenderer.invoke('audio:get-available-devices'),
+  requestMicrophonePermission: () => ipcRenderer.invoke('audio:request-microphone-permission'),
+  startAudioTest: () => ipcRenderer.invoke('audio:start-audio-test'),
+  getTestResults: () => ipcRenderer.invoke('audio:get-test-results'),
+
   // Event listeners
   onDeviceCreated: (callback: (handle: any) => void) => {
     ipcRenderer.on('audio:device-created', (_, handle) => callback(handle));
@@ -88,11 +94,21 @@ const appAPI = {
   quit: () => ipcRenderer.invoke('app:quit')
 };
 
+// Settings API for the renderer process
+const settingsAPI = {
+  get: (key: string) => ipcRenderer.invoke('settings:get', key),
+  set: (key: string, value: any) => ipcRenderer.invoke('settings:set', key, value),
+  getAll: () => ipcRenderer.invoke('settings:get-all'),
+  clear: () => ipcRenderer.invoke('settings:clear'),
+  has: (key: string) => ipcRenderer.invoke('settings:has', key)
+};
+
 // Expose APIs to renderer process
 contextBridge.exposeInMainWorld('electronAPI', {
   audio: audioAPI,
   permissions: permissionsAPI,
   app: appAPI,
+  settings: settingsAPI,
   // Generic invoke and on methods for flexibility
   invoke: (channel: string, ...args: any[]) => ipcRenderer.invoke(channel, ...args),
   on: (channel: string, callback: (...args: any[]) => void) => {
@@ -106,6 +122,7 @@ export interface ElectronAPI {
   audio: typeof audioAPI;
   permissions: typeof permissionsAPI;
   app: typeof appAPI;
+  settings: typeof settingsAPI;
   invoke: (channel: string, ...args: any[]) => Promise<any>;
   on: (channel: string, callback: (...args: any[]) => void) => void;
   removeAllListeners: (channel: string) => void;

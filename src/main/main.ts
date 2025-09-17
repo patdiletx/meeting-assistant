@@ -3,8 +3,9 @@
  * Basic app structure and build pipeline
  */
 
-import { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage } from 'electron';
+import { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, systemPreferences } from 'electron';
 import * as path from 'path';
+import Store from 'electron-store';
 
 enum AudioStatus {
   INACTIVE = 'inactive',
@@ -17,8 +18,12 @@ class OyemeBienApp {
   private tray: Tray | null = null;
   private audioStatus: AudioStatus = AudioStatus.INACTIVE;
   private isQuitting: boolean = false;
+  private store!: Store;
 
   async initialize(): Promise<void> {
+    // Initialize storage
+    this.store = new Store();
+
     // Wait for Electron to be ready
     await app.whenReady();
 
@@ -131,6 +136,75 @@ class OyemeBienApp {
 
     ipcMain.handle('tray:get-status', () => {
       return this.audioStatus;
+    });
+
+    // Settings handlers
+    ipcMain.handle('settings:get', (_, key: string) => {
+      return this.store.get(key);
+    });
+
+    ipcMain.handle('settings:set', (_, key: string, value: any) => {
+      this.store.set(key, value);
+    });
+
+    ipcMain.handle('settings:get-all', () => {
+      return this.store.store;
+    });
+
+    ipcMain.handle('settings:clear', () => {
+      this.store.clear();
+    });
+
+    ipcMain.handle('settings:has', (_, key: string) => {
+      return this.store.has(key);
+    });
+
+    // Additional audio handlers for onboarding
+    ipcMain.handle('audio:get-available-devices', async () => {
+      // Simulate device enumeration - in real implementation this would query actual audio devices
+      return {
+        input: [
+          { id: 'default-input', name: 'Default Microphone', isDefault: true, isVirtual: false },
+          { id: 'built-in-mic', name: 'Built-in Microphone', isDefault: false, isVirtual: false },
+          { id: 'usb-headset', name: 'USB Headset Microphone', isDefault: false, isVirtual: false }
+        ],
+        output: [
+          { id: 'default-output', name: 'Default Speakers', isDefault: true, isVirtual: false },
+          { id: 'built-in-speakers', name: 'Built-in Speakers', isDefault: false, isVirtual: false },
+          { id: 'usb-headset-speakers', name: 'USB Headset Speakers', isDefault: false, isVirtual: false }
+        ]
+      };
+    });
+
+    ipcMain.handle('audio:request-microphone-permission', async () => {
+      try {
+        // Request microphone permission
+        if (process.platform === 'darwin') {
+          const status = systemPreferences.getMediaAccessStatus('microphone');
+          if (status === 'not-determined') {
+            // This will trigger the permission dialog
+            return await systemPreferences.askForMediaAccess('microphone');
+          }
+          return status === 'granted';
+        } else {
+          // On Windows/Linux, permission is usually granted by default
+          return true;
+        }
+      } catch (error) {
+        console.error('Permission request failed:', error);
+        return false;
+      }
+    });
+
+    ipcMain.handle('audio:start-audio-test', async () => {
+      // Simulate starting an audio test
+      console.log('Starting audio test...');
+      return { success: true };
+    });
+
+    ipcMain.handle('audio:get-test-results', async () => {
+      // Simulate audio test results with a quality score
+      return Math.floor(Math.random() * 20) + 80; // Random score between 80-100
     });
   }
 

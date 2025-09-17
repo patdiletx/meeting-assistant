@@ -10,6 +10,10 @@ declare const audioAPI: {
     getPerformanceMetrics: () => Promise<any>;
     testDevice: () => Promise<any>;
     shutdown: () => Promise<any>;
+    getAvailableDevices: () => Promise<any>;
+    requestMicrophonePermission: () => Promise<any>;
+    startAudioTest: () => Promise<any>;
+    getTestResults: () => Promise<any>;
     onDeviceCreated: (callback: (handle: any) => void) => void;
     onStreamingStarted: (callback: () => void) => void;
     onStreamingStopped: (callback: () => void) => void;
@@ -39,10 +43,18 @@ declare const appAPI: {
     getVersion: () => Promise<any>;
     quit: () => Promise<any>;
 };
+declare const settingsAPI: {
+    get: (key: string) => Promise<any>;
+    set: (key: string, value: any) => Promise<any>;
+    getAll: () => Promise<any>;
+    clear: () => Promise<any>;
+    has: (key: string) => Promise<any>;
+};
 export interface ElectronAPI {
     audio: typeof audioAPI;
     permissions: typeof permissionsAPI;
     app: typeof appAPI;
+    settings: typeof settingsAPI;
     invoke: (channel: string, ...args: any[]) => Promise<any>;
     on: (channel: string, callback: (...args: any[]) => void) => void;
     removeAllListeners: (channel: string) => void;

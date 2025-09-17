@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import Dashboard from './components/Dashboard';
+import OnboardingWizard from './components/OnboardingWizard';
 import { AudioStatus } from './components/StatusIndicator';
 
 interface AudioMetrics {
@@ -23,7 +24,14 @@ const App: React.FC = () => {
   const [audioData, setAudioData] = useState<Float32Array | null>(null);
   const [sampleRate, setSampleRate] = useState<number>(48000);
 
+  // Onboarding state
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [isCheckingFirstRun, setIsCheckingFirstRun] = useState(true);
+
   useEffect(() => {
+    // Check if this is the first run
+    checkFirstRun();
+
     // Set up event listeners
     window.electronAPI.audio.onStreamingStarted(() => {
       setIsStreaming(true);
@@ -49,8 +57,10 @@ const App: React.FC = () => {
       setSampleRate(data.sampleRate);
     });
 
-    // Initialize device info
-    loadDeviceInfo();
+    // Initialize device info only if not showing onboarding
+    if (!isCheckingFirstRun) {
+      loadDeviceInfo();
+    }
 
     return () => {
       // Cleanup listeners
@@ -60,7 +70,7 @@ const App: React.FC = () => {
       window.electronAPI.audio.removeAllListeners('audio:error');
       window.electronAPI.audio.removeAllListeners('audio:data-update');
     };
-  }, []);
+  }, [isCheckingFirstRun]);
 
   const loadDeviceInfo = async () => {
     try {
@@ -129,6 +139,76 @@ const App: React.FC = () => {
     return 'inactive';
   };
 
+  const checkFirstRun = async () => {
+    try {
+      const hasCompletedOnboarding = await window.electronAPI.settings.has('onboarding.completed');
+      if (!hasCompletedOnboarding) {
+        setShowOnboarding(true);
+      }
+      setIsCheckingFirstRun(false);
+    } catch (error) {
+      console.error('Failed to check first run:', error);
+      setIsCheckingFirstRun(false);
+    }
+  };
+
+  const handleOnboardingComplete = async (onboardingData: any) => {
+    try {
+      // Save onboarding completion flag
+      await window.electronAPI.settings.set('onboarding.completed', true);
+
+      // Save user preferences from onboarding
+      await window.electronAPI.settings.set('audio.selectedInputDevice', onboardingData.selectedInputDevice);
+      await window.electronAPI.settings.set('audio.selectedOutputDevice', onboardingData.selectedOutputDevice);
+      await window.electronAPI.settings.set('audio.microphonePermission', onboardingData.microphonePermission);
+      await window.electronAPI.settings.set('audio.enhancementsEnabled', onboardingData.enhancementsEnabled);
+
+      // Hide onboarding and initialize the app
+      setShowOnboarding(false);
+      loadDeviceInfo();
+      setStatus('Onboarding completed - Welcome to OyemeBien!');
+    } catch (error) {
+      console.error('Failed to save onboarding data:', error);
+      setError('Failed to save configuration');
+    }
+  };
+
+  const handleOnboardingSkip = async () => {
+    try {
+      // Save onboarding completion flag even when skipped
+      await window.electronAPI.settings.set('onboarding.completed', true);
+
+      // Set default preferences
+      await window.electronAPI.settings.set('audio.enhancementsEnabled', {
+        noiseReduction: true,
+        volumeNormalization: true,
+        echoCancellation: false,
+        packetLossRecovery: false
+      });
+
+      setShowOnboarding(false);
+      loadDeviceInfo();
+      setStatus('Setup skipped - Using default configuration');
+    } catch (error) {
+      console.error('Failed to skip onboarding:', error);
+      setError('Failed to save configuration');
+    }
+  };
+
+  // Show loading state while checking first run
+  if (isCheckingFirstRun) {
+    return (
+      <div className="app">
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Inicializando OyemeBien...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="app">
       <header className="app-header">
@@ -154,6 +234,13 @@ const App: React.FC = () => {
           onClearError={() => setError(null)}
         />
       </main>
+
+      {/* Onboarding Wizard */}
+      <OnboardingWizard
+        isOpen={showOnboarding}
+        onComplete={handleOnboardingComplete}
+        onSkip={handleOnboardingSkip}
+      />
     </div>
   );
 };
