@@ -1,11 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
+import Dashboard from './components/Dashboard';
+import { AudioStatus } from './components/StatusIndicator';
 
 interface AudioMetrics {
   cpuUsage: number;
   memoryUsage: number;
   latency: number;
   isStreaming: boolean;
+  qualityScore?: number;
+  signalToNoiseRatio?: number;
+  bufferUnderruns?: number;
 }
 
 const App: React.FC = () => {
@@ -109,11 +114,11 @@ const App: React.FC = () => {
     }
   };
 
-  const getStatusColor = () => {
-    if (error) return '#e74c3c';
-    if (isStreaming) return '#27ae60';
-    if (isConnected) return '#f39c12';
-    return '#95a5a6';
+  const getAudioStatus = (): AudioStatus => {
+    if (error) return 'error';
+    if (isStreaming) return 'streaming';
+    if (isConnected) return 'active';
+    return 'inactive';
   };
 
   return (
@@ -124,107 +129,20 @@ const App: React.FC = () => {
       </header>
 
       <main className="app-main">
-        {/* Status Section */}
-        <section className="status-section">
-          <div className="status-indicator">
-            <div
-              className="status-light"
-              style={{ backgroundColor: getStatusColor() }}
-            ></div>
-            <span className="status-text">{status}</span>
-          </div>
-          {error && (
-            <div className="error-message">
-              <strong>Error:</strong> {error}
-              <button onClick={() => setError(null)}>×</button>
-            </div>
-          )}
-        </section>
-
-        {/* Control Section */}
-        <section className="control-section">
-          <h2>Audio Device Control</h2>
-          <div className="button-group">
-            <button
-              onClick={handleCreateDevice}
-              disabled={!isConnected || deviceInfo?.virtualDevice}
-              className="btn btn-primary"
-            >
-              Create Virtual Device
-            </button>
-            <button
-              onClick={handleStartStreaming}
-              disabled={!deviceInfo?.virtualDevice || isStreaming}
-              className="btn btn-success"
-            >
-              Start Enhancement
-            </button>
-            <button
-              onClick={handleStopStreaming}
-              disabled={!isStreaming}
-              className="btn btn-warning"
-            >
-              Stop Enhancement
-            </button>
-            <button
-              onClick={handleTestDevice}
-              disabled={!deviceInfo?.virtualDevice}
-              className="btn btn-info"
-            >
-              Test Device
-            </button>
-          </div>
-        </section>
-
-        {/* Device Info Section */}
-        {deviceInfo && (
-          <section className="device-section">
-            <h2>Device Information</h2>
-            <div className="device-info">
-              <div className="info-item">
-                <label>Virtual Device:</label>
-                <span>{deviceInfo.virtualDevice ? 'Created' : 'Not Created'}</span>
-              </div>
-              <div className="info-item">
-                <label>Sample Rate:</label>
-                <span>{deviceInfo.sampleRate || 'N/A'} Hz</span>
-              </div>
-              <div className="info-item">
-                <label>Channels:</label>
-                <span>{deviceInfo.channels || 'N/A'}</span>
-              </div>
-              <div className="info-item">
-                <label>Buffer Size:</label>
-                <span>{deviceInfo.bufferSize || 'N/A'} samples</span>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Performance Metrics Section */}
-        {metrics && (
-          <section className="metrics-section">
-            <h2>Performance Metrics</h2>
-            <div className="metrics-grid">
-              <div className="metric-item">
-                <label>CPU Usage:</label>
-                <span>{metrics.cpuUsage.toFixed(1)}%</span>
-              </div>
-              <div className="metric-item">
-                <label>Memory:</label>
-                <span>{metrics.memoryUsage.toFixed(1)} MB</span>
-              </div>
-              <div className="metric-item">
-                <label>Latency:</label>
-                <span>{metrics.latency.toFixed(1)} ms</span>
-              </div>
-              <div className="metric-item">
-                <label>Streaming:</label>
-                <span>{metrics.isStreaming ? 'Active' : 'Inactive'}</span>
-              </div>
-            </div>
-          </section>
-        )}
+        <Dashboard
+          status={getAudioStatus()}
+          statusMessage={status}
+          error={error}
+          isConnected={isConnected}
+          isStreaming={isStreaming}
+          deviceInfo={deviceInfo}
+          metrics={metrics}
+          onCreateDevice={handleCreateDevice}
+          onStartStreaming={handleStartStreaming}
+          onStopStreaming={handleStopStreaming}
+          onTestDevice={handleTestDevice}
+          onClearError={() => setError(null)}
+        />
       </main>
     </div>
   );

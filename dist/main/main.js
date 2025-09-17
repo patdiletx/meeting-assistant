@@ -50,6 +50,7 @@ class OyemeBienApp {
         this.mainWindow = null;
         this.tray = null;
         this.audioStatus = AudioStatus.INACTIVE;
+        this.isQuitting = false;
     }
     async initialize() {
         // Wait for Electron to be ready
@@ -89,7 +90,7 @@ class OyemeBienApp {
         });
         // Handle window closed - minimize to tray instead of closing
         this.mainWindow.on('close', (event) => {
-            if (!electron_1.app.isQuitting) {
+            if (!this.isQuitting) {
                 event.preventDefault();
                 this.mainWindow?.hide();
                 this.showTrayNotification('OyemeBien minimized to system tray');
@@ -163,7 +164,7 @@ class OyemeBienApp {
         });
         // Handle app quit
         electron_1.app.on('before-quit', async () => {
-            electron_1.app.isQuitting = true;
+            this.isQuitting = true;
             console.log('Application shutting down...');
             if (this.tray) {
                 this.tray.destroy();
@@ -265,7 +266,7 @@ class OyemeBienApp {
             {
                 label: 'Quit',
                 click: () => {
-                    electron_1.app.isQuitting = true;
+                    this.isQuitting = true;
                     electron_1.app.quit();
                 }
             }
