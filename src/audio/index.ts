@@ -16,6 +16,8 @@ export { EchoCancellation } from './EchoCancellation';
 export { PacketLossDetection } from './PacketLossDetection';
 export { AudioQualityScoring } from './AudioQualityScoring';
 export { TranscriptionService } from './TranscriptionService';
+export { StreamingTranscriptionService } from './StreamingTranscriptionService';
+export { TranscriptionManager } from './TranscriptionManager';
 
 // Configuration managers
 export { NoiseReductionConfigManager } from './config/NoiseReductionConfig';

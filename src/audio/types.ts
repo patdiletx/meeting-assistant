@@ -400,3 +400,32 @@ export interface SpeakerIdentificationResult {
   isNewSpeaker: boolean;
   profile?: SpeakerProfile;
 }
+
+// Streaming Transcription Types (AI-002)
+
+export interface StreamingTranscriptionConfig extends TranscriptionConfig {
+  // Streaming-specific configurations
+  streamingBufferDuration: number; // ms - smaller buffer for streaming (default: 1000ms)
+  overlapDuration: number; // ms - overlap between buffers for continuity (default: 200ms)
+  enableVoiceActivityDetection: boolean; // VAD to optimize processing
+  voiceActivityThreshold: number; // dBFS threshold for VAD
+  adaptiveBuffering: boolean; // Dynamically adjust buffer size based on speech patterns
+  minBufferDuration: number; // ms - minimum buffer size (default: 500ms)
+  maxBufferDuration: number; // ms - maximum buffer size (default: 2000ms)
+  enableWordBoundaryDetection: boolean; // Attempt to break at word boundaries
+  speakerAdaptation: boolean; // Learn speaker characteristics for better accuracy
+  lowLatencyMode: boolean; // Optimize for minimal latency over accuracy
+}
+
+export interface StreamingTranscriptionStats extends TranscriptionStats {
+  // Streaming-specific stats
+  streamingLatency: number; // ms - actual streaming latency
+  bufferUtilization: number; // % - how full buffers are getting
+  voiceActivityAccuracy: number; // % - VAD accuracy
+  droppedBuffers: number; // Number of buffers dropped due to overload
+  adaptiveBufferSize: number; // Current adaptive buffer size
+  speakerAdaptationProgress: number; // % - Speaker learning progress
+  wordBoundaryAccuracy: number; // % - Word boundary detection accuracy
+}
+
+export type TranscriptionMode = 'batch' | 'streaming' | 'hybrid';

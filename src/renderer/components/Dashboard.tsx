@@ -8,7 +8,10 @@ import EnhancementActivityLog from './EnhancementActivityLog';
 import SettingsPanel from './SettingsPanel';
 import AudioVisualizer from './AudioVisualizer';
 import TranscriptionDisplay from './TranscriptionDisplay';
+import StreamingTranscriptionDisplay from './StreamingTranscriptionDisplay';
+import StreamingTranscriptionSettings from './StreamingTranscriptionSettings';
 import { AudioProblem, ProblemDetectionResult, TranscriptionSegment, TranscriptionStats, TranscriptionConfig } from '../../audio/types';
+import { TranscriptionMode, StreamingTranscriptionStats } from '../../audio/StreamingTranscriptionService';
 
 interface DashboardProps {
   // Status
@@ -26,10 +29,16 @@ interface DashboardProps {
   audioData: Float32Array | null;
   sampleRate: number;
 
-  // Transcription data (AI-001)
+  // Transcription data (AI-001 + AI-002)
   transcriptionSegments: TranscriptionSegment[];
   transcriptionStats: TranscriptionStats | null;
   transcriptionConfig: TranscriptionConfig | null;
+
+  // Streaming transcription data (AI-002)
+  streamingTranscriptionSegments: TranscriptionSegment[];
+  streamingTranscriptionStats: StreamingTranscriptionStats | null;
+  transcriptionMode: TranscriptionMode;
+  useStreamingTranscription: boolean;
 
   // Control handlers
   onCreateDevice: () => Promise<void>;
@@ -39,10 +48,13 @@ interface DashboardProps {
   onClearError: () => void;
   onResetPerformanceCounters?: () => Promise<void>;
 
-  // Transcription handlers
+  // Transcription handlers (AI-001 + AI-002)
   onToggleTranscription?: (enabled: boolean) => void;
   onUpdateTranscriptionConfig?: (config: Partial<TranscriptionConfig>) => void;
   onClearTranscripts?: () => void;
+  onSwitchTranscriptionMode?: (mode: TranscriptionMode) => void;
+  onSetLowLatencyMode?: (enabled: boolean) => void;
+  onToggleStreamingTranscription?: (enabled: boolean) => void;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
@@ -58,6 +70,10 @@ const Dashboard: React.FC<DashboardProps> = ({
   transcriptionSegments,
   transcriptionStats,
   transcriptionConfig,
+  streamingTranscriptionSegments,
+  streamingTranscriptionStats,
+  transcriptionMode,
+  useStreamingTranscription,
   onCreateDevice,
   onStartStreaming,
   onStopStreaming,
@@ -66,7 +82,10 @@ const Dashboard: React.FC<DashboardProps> = ({
   onResetPerformanceCounters,
   onToggleTranscription,
   onUpdateTranscriptionConfig,
-  onClearTranscripts
+  onClearTranscripts,
+  onSwitchTranscriptionMode,
+  onSetLowLatencyMode,
+  onToggleStreamingTranscription
 }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<AudioProblem>>(new Set());
@@ -322,17 +341,70 @@ const Dashboard: React.FC<DashboardProps> = ({
           />
         </div>
 
-        {/* Transcription Display - AI-001 */}
-        <div className="dashboard-section transcription">
-          <TranscriptionDisplay
-            segments={transcriptionSegments}
-            stats={transcriptionStats}
-            config={transcriptionConfig}
-            isActive={isStreaming}
-            onToggleTranscription={onToggleTranscription}
-            onUpdateConfig={onUpdateTranscriptionConfig}
-            onClearTranscripts={onClearTranscripts}
+        {/* Streaming Transcription Settings - AI-002 */}
+        <div className="dashboard-section transcription-settings">
+          <StreamingTranscriptionSettings
+            config={{
+              ...transcriptionConfig,
+              streamingBufferDuration: 1000,
+              overlapDuration: 200,
+              enableVoiceActivityDetection: true,
+              voiceActivityThreshold: -40,
+              adaptiveBuffering: true,
+              minBufferDuration: 500,
+              maxBufferDuration: 2000,
+              enableWordBoundaryDetection: true,
+              speakerAdaptation: true,
+              lowLatencyMode: false
+            } as any}
+            mode={transcriptionMode}
+            onConfigChange={onUpdateTranscriptionConfig}
+            onModeChange={onSwitchTranscriptionMode || (() => {})}
+            onReset={() => {
+              // Reset to default config
+              onUpdateTranscriptionConfig?.({
+                model: 'base',
+                confidence: 0.5,
+                punctuation: true,
+                timestamps: true
+              });
+            }}
+            onExportConfig={() => {
+              // Export config functionality
+              console.log('Export config clicked');
+            }}
+            onImportConfig={(config) => {
+              onUpdateTranscriptionConfig?.(config);
+            }}
           />
+        </div>
+
+        {/* Transcription Display - AI-001 + AI-002 */}
+        <div className="dashboard-section transcription">
+          {useStreamingTranscription ? (
+            <StreamingTranscriptionDisplay
+              segments={streamingTranscriptionSegments}
+              stats={streamingTranscriptionStats}
+              config={transcriptionConfig}
+              isActive={isStreaming}
+              mode={transcriptionMode}
+              onToggleTranscription={onToggleStreamingTranscription}
+              onUpdateConfig={onUpdateTranscriptionConfig}
+              onClearTranscripts={onClearTranscripts}
+              onSwitchMode={onSwitchTranscriptionMode}
+              onSetLowLatencyMode={onSetLowLatencyMode}
+            />
+          ) : (
+            <TranscriptionDisplay
+              segments={transcriptionSegments}
+              stats={transcriptionStats}
+              config={transcriptionConfig}
+              isActive={isStreaming}
+              onToggleTranscription={onToggleTranscription}
+              onUpdateConfig={onUpdateTranscriptionConfig}
+              onClearTranscripts={onClearTranscripts}
+            />
+          )}
         </div>
       </div>
 
