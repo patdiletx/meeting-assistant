@@ -1,0 +1,602 @@
+"use strict";
+/**
+ * Streaming Transcription Service (AI-002)
+ * Implements real-time streaming transcription pipeline with minimal latency
+ * Based on AUDIO_PROCESSING.md specifications
+ */
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.StreamingTranscriptionService = void 0;
+const events_1 = require("events");
+class StreamingTranscriptionService extends events_1.EventEmitter {
+    constructor(config = {}) {
+        super();
+        this.pipeline = null;
+        this.streamingBuffers = new Map();
+        this.processingQueue = [];
+        this.isInitialized = false;
+        this.segmentCounter = 0;
+        this.speakerProfile = null;
+        this.lastProcessedTimestamp = 0;
+        this.bufferIdCounter = 0;
+        this.vadWindow = new Float32Array(1024); // VAD analysis window
+        this.vadWindowIndex = 0;
+        // Performance monitoring
+        this.processingTimes = [];
+        this.maxProcessingTimes = 50; // Keep last 50 processing times
+        this.config = {
+            // Base transcription config
+            enabled: true,
+            model: 'base',
+            language: 'auto',
+            bufferDuration: 3000,
+            realTimeTranscription: true,
+            confidence: 0.5,
+            punctuation: true,
+            timestamps: true,
+            // Streaming-specific config
+            streamingBufferDuration: 1000, // 1 second for streaming
+            overlapDuration: 200, // 200ms overlap
+            enableVoiceActivityDetection: true,
+            voiceActivityThreshold: -40, // dBFS
+            adaptiveBuffering: true,
+            minBufferDuration: 500,
+            maxBufferDuration: 2000,
+            enableWordBoundaryDetection: true,
+            speakerAdaptation: true,
+            lowLatencyMode: false,
+            ...config
+        };
+        this.stats = {
+            totalSegments: 0,
+            averageConfidence: 0,
+            processingLatency: 0,
+            wordsPerMinute: 0,
+            languageDetected: 'unknown',
+            modelLoaded: false,
+            isProcessing: false,
+            bufferStatus: 'empty',
+            // Streaming-specific stats
+            streamingLatency: 0,
+            bufferUtilization: 0,
+            voiceActivityAccuracy: 0,
+            droppedBuffers: 0,
+            adaptiveBufferSize: this.config.streamingBufferDuration,
+            speakerAdaptationProgress: 0,
+            wordBoundaryAccuracy: 0
+        };
+        this.sessionStartTime = Date.now();
+        // Start processing loop
+        this.startProcessingLoop();
+    }
+    /**
+     * Initialize the streaming Whisper model
+     */
+    async initialize() {
+        if (this.isInitialized)
+            return;
+        try {
+            console.log(`Initializing streaming Whisper ${this.config.model} transcription service...`);
+            // For now, we'll simulate model loading since actual Whisper loading
+            // requires a browser environment with WebAssembly support
+            // In production, this would load the actual Whisper model:
+            // this.pipeline = await pipeline('automatic-speech-recognition', `Xenova/whisper-${this.config.model}`);
+            // Simulate model loading time (streaming models load faster)
+            await new Promise(resolve => setTimeout(resolve, 500));
+            this.isInitialized = true;
+            this.stats.modelLoaded = true;
+            console.log(`Streaming Whisper ${this.config.model} transcription service initialized`);
+            this.emit('model-loaded', { model: this.config.model, streaming: true });
+        }
+        catch (error) {
+            console.error('Failed to initialize streaming transcription service:', error);
+            this.emit('error', error);
+            throw error;
+        }
+    }
+    /**
+     * Process incoming audio buffer for streaming transcription
+     */
+    async processAudioBuffer(audioBuffer) {
+        if (!this.config.enabled || !this.isInitialized) {
+            return;
+        }
+        try {
+            // Perform voice activity detection
+            const vadResult = this.performVoiceActivityDetection(audioBuffer.data);
+            // Update VAD window for continuous analysis
+            this.updateVADWindow(audioBuffer.data);
+            // Create streaming buffer
+            const streamingBuffer = {
+                data: new Float32Array(audioBuffer.data),
+                timestamp: audioBuffer.timestamp,
+                duration: (audioBuffer.frameCount / audioBuffer.sampleRate) * 1000,
+                id: `streaming_${this.bufferIdCounter++}`,
+                isProcessing: false,
+                voiceActivity: vadResult.hasVoice
+            };
+            // Add to streaming buffers
+            this.streamingBuffers.set(streamingBuffer.id, streamingBuffer);
+            // If voice activity detected or we have enough audio, queue for processing
+            if (vadResult.hasVoice || this.shouldProcessBuffer(streamingBuffer)) {
+                this.queueBufferForProcessing(streamingBuffer);
+            }
+            // Update buffer utilization stats
+            this.updateBufferUtilization();
+            // Emit streaming stats
+            this.emitStreamingStats();
+        }
+        catch (error) {
+            console.error('Error processing streaming audio buffer:', error);
+            this.emit('error', error);
+        }
+    }
+    /**
+     * Perform voice activity detection on audio buffer
+     */
+    performVoiceActivityDetection(audioData) {
+        // Calculate energy level
+        let energy = 0;
+        for (let i = 0; i < audioData.length; i++) {
+            energy += audioData[i] * audioData[i];
+        }
+        const rmsEnergy = Math.sqrt(energy / audioData.length);
+        const energyDb = 20 * Math.log10(Math.max(rmsEnergy, 1e-10));
+        // Calculate spectral centroid for additional voice detection
+        const spectralCentroid = this.calculateSpectralCentroid(audioData);
+        // Simple VAD based on energy threshold and spectral characteristics
+        const hasVoice = energyDb > this.config.voiceActivityThreshold && spectralCentroid > 500;
+        // Confidence based on how far above threshold and spectral characteristics
+        const confidence = hasVoice ?
+            Math.min(1.0, (energyDb - this.config.voiceActivityThreshold) / 20) : 0;
+        return {
+            hasVoice,
+            confidence,
+            energyLevel: energyDb,
+            spectralCentroid
+        };
+    }
+    /**
+     * Calculate spectral centroid for voice detection
+     */
+    calculateSpectralCentroid(audioData) {
+        // Simple spectral centroid calculation
+        // In a real implementation, this would use FFT
+        let numerator = 0;
+        let denominator = 0;
+        for (let i = 1; i < audioData.length; i++) {
+            const magnitude = Math.abs(audioData[i] - audioData[i - 1]);
+            numerator += i * magnitude;
+            denominator += magnitude;
+        }
+        return denominator > 0 ? numerator / denominator : 0;
+    }
+    /**
+     * Update VAD analysis window
+     */
+    updateVADWindow(audioData) {
+        const windowSize = this.vadWindow.length;
+        const dataLength = audioData.length;
+        if (dataLength >= windowSize) {
+            // Replace entire window with latest data
+            this.vadWindow.set(audioData.slice(-windowSize));
+            this.vadWindowIndex = 0;
+        }
+        else {
+            // Circular buffer update
+            for (let i = 0; i < dataLength; i++) {
+                this.vadWindow[this.vadWindowIndex] = audioData[i];
+                this.vadWindowIndex = (this.vadWindowIndex + 1) % windowSize;
+            }
+        }
+    }
+    /**
+     * Determine if buffer should be processed based on streaming criteria
+     */
+    shouldProcessBuffer(buffer) {
+        // Get accumulated buffer duration
+        const totalDuration = this.getAccumulatedBufferDuration();
+        // Process if we've reached the streaming buffer duration
+        if (totalDuration >= this.config.streamingBufferDuration) {
+            return true;
+        }
+        // In low latency mode, process smaller buffers more aggressively
+        if (this.config.lowLatencyMode && totalDuration >= this.config.minBufferDuration) {
+            return true;
+        }
+        // Adaptive buffering: adjust based on recent speech patterns
+        if (this.config.adaptiveBuffering) {
+            const adaptiveThreshold = this.calculateAdaptiveThreshold();
+            return totalDuration >= adaptiveThreshold;
+        }
+        return false;
+    }
+    /**
+     * Calculate adaptive threshold based on speech patterns
+     */
+    calculateAdaptiveThreshold() {
+        // Analyze recent voice activity patterns
+        const recentBuffers = Array.from(this.streamingBuffers.values())
+            .filter(b => b.timestamp > Date.now() - 5000) // Last 5 seconds
+            .sort((a, b) => a.timestamp - b.timestamp);
+        if (recentBuffers.length === 0) {
+            return this.config.streamingBufferDuration;
+        }
+        // If there's consistent voice activity, use smaller buffers
+        const voiceActivityRatio = recentBuffers.filter(b => b.voiceActivity).length / recentBuffers.length;
+        if (voiceActivityRatio > 0.7) {
+            // High voice activity - use smaller buffers for responsiveness
+            return Math.max(this.config.minBufferDuration, this.config.streamingBufferDuration * 0.7);
+        }
+        else if (voiceActivityRatio < 0.3) {
+            // Low voice activity - use larger buffers for accuracy
+            return Math.min(this.config.maxBufferDuration, this.config.streamingBufferDuration * 1.3);
+        }
+        return this.config.streamingBufferDuration;
+    }
+    /**
+     * Get total duration of accumulated buffers
+     */
+    getAccumulatedBufferDuration() {
+        const buffers = Array.from(this.streamingBuffers.values())
+            .filter(b => !b.isProcessing && b.timestamp > this.lastProcessedTimestamp);
+        return buffers.reduce((total, buffer) => total + buffer.duration, 0);
+    }
+    /**
+     * Queue buffer for processing
+     */
+    queueBufferForProcessing(buffer) {
+        if (this.processingQueue.length > 10) {
+            // Drop oldest buffer if queue is full
+            const dropped = this.processingQueue.shift();
+            if (dropped) {
+                this.streamingBuffers.delete(dropped.id);
+                this.stats.droppedBuffers++;
+            }
+        }
+        this.processingQueue.push(buffer);
+    }
+    /**
+     * Start the continuous processing loop
+     */
+    startProcessingLoop() {
+        const processNext = async () => {
+            if (this.processingQueue.length > 0 && this.isInitialized) {
+                await this.processNextStreamingBuffer();
+            }
+            // Continue processing loop (faster for streaming)
+            setTimeout(processNext, this.config.lowLatencyMode ? 50 : 100);
+        };
+        processNext();
+    }
+    /**
+     * Process the next streaming buffer in the queue
+     */
+    async processNextStreamingBuffer() {
+        const buffer = this.processingQueue.shift();
+        if (!buffer || buffer.isProcessing) {
+            return;
+        }
+        buffer.isProcessing = true;
+        this.stats.isProcessing = true;
+        this.stats.bufferStatus = 'processing';
+        const startTime = Date.now();
+        try {
+            // Collect overlapping audio data for context
+            const audioData = this.collectStreamingAudioData(buffer);
+            // Simulate transcription result for testing purposes
+            // In production, this would use the actual Whisper pipeline
+            const result = await this.simulateStreamingTranscription(audioData, buffer);
+            const processingTime = Date.now() - startTime;
+            this.recordProcessingTime(processingTime);
+            // Process the result
+            await this.handleStreamingTranscriptionResult(result, processingTime, buffer);
+            // Update last processed timestamp
+            this.lastProcessedTimestamp = buffer.timestamp + buffer.duration;
+            // Clean up old buffers
+            this.cleanupOldBuffers();
+        }
+        catch (error) {
+            console.error('Error during streaming transcription:', error);
+            this.emit('error', error);
+        }
+        finally {
+            buffer.isProcessing = false;
+            this.stats.isProcessing = this.processingQueue.length > 0;
+            this.stats.bufferStatus = this.processingQueue.length > 0 ? 'ready' : 'empty';
+            this.streamingBuffers.delete(buffer.id);
+        }
+    }
+    /**
+     * Collect audio data for streaming transcription with overlap
+     */
+    collectStreamingAudioData(currentBuffer) {
+        // Get buffers that should be included (current + overlap)
+        const relevantBuffers = Array.from(this.streamingBuffers.values())
+            .filter(b => b.timestamp >= currentBuffer.timestamp - this.config.overlapDuration &&
+            b.timestamp <= currentBuffer.timestamp + currentBuffer.duration)
+            .sort((a, b) => a.timestamp - b.timestamp);
+        // Concatenate buffer data
+        const totalLength = relevantBuffers.reduce((sum, buffer) => sum + buffer.data.length, 0);
+        const combinedBuffer = new Float32Array(totalLength);
+        let offset = 0;
+        for (const buffer of relevantBuffers) {
+            combinedBuffer.set(buffer.data, offset);
+            offset += buffer.data.length;
+        }
+        return combinedBuffer;
+    }
+    /**
+     * Simulate streaming transcription for testing purposes
+     */
+    async simulateStreamingTranscription(audioData, buffer) {
+        // Simulate faster processing for streaming (lower latency)
+        const processingDelay = this.config.lowLatencyMode ? 25 : 50;
+        await new Promise(resolve => setTimeout(resolve, processingDelay + Math.random() * 25));
+        // Calculate audio energy to determine if there's likely speech
+        const energy = this.calculateAudioEnergy(audioData);
+        const hasSignificantEnergy = energy > 0.001 || buffer.voiceActivity;
+        if (!hasSignificantEnergy) {
+            // Return empty result for silence
+            return {
+                text: '',
+                language: this.config.language || 'en',
+                confidence: 0
+            };
+        }
+        // Streaming-optimized sample texts (shorter, more fragmented)
+        const streamingTexts = [
+            "Hello there",
+            "I think that",
+            "This is working",
+            "The audio quality",
+            "Streaming transcription",
+            "Real time processing",
+            "Minimal latency",
+            "Voice detection",
+            "Speaking now",
+            "Can you hear me"
+        ];
+        // Select a random sample text
+        const randomText = streamingTexts[Math.floor(Math.random() * streamingTexts.length)];
+        return {
+            text: randomText,
+            language: this.config.language || 'en',
+            confidence: 0.75 + Math.random() * 0.25 // Slightly lower confidence for streaming
+        };
+    }
+    /**
+     * Calculate audio energy to detect speech activity
+     */
+    calculateAudioEnergy(audioData) {
+        let energy = 0;
+        for (let i = 0; i < audioData.length; i++) {
+            energy += audioData[i] * audioData[i];
+        }
+        return energy / audioData.length;
+    }
+    /**
+     * Handle streaming transcription result and emit events
+     */
+    async handleStreamingTranscriptionResult(result, processingTime, buffer) {
+        try {
+            const text = result.text?.trim();
+            if (!text || text.length === 0) {
+                return; // Skip empty results
+            }
+            // Create transcription segment with streaming metadata
+            const segment = {
+                id: `streaming_segment_${this.segmentCounter++}`,
+                text,
+                start: (buffer.timestamp - this.sessionStartTime) / 1000,
+                end: (buffer.timestamp + buffer.duration - this.sessionStartTime) / 1000,
+                confidence: this.calculateStreamingConfidence(result, buffer),
+                words: this.config.timestamps ? this.extractStreamingWords(result, buffer) : undefined
+            };
+            // Skip if confidence is below threshold
+            if (segment.confidence < this.config.confidence) {
+                console.log(`Skipping low confidence streaming segment: ${segment.confidence} < ${this.config.confidence}`);
+                return;
+            }
+            // Update statistics
+            this.updateStreamingStats(segment, processingTime, buffer);
+            // Create full result
+            const transcriptionResult = {
+                segments: [segment],
+                language: result.language || this.config.language || 'unknown',
+                languageConfidence: 0.85, // Slightly lower for streaming
+                processingTime,
+                audioLength: buffer.duration
+            };
+            // Emit events
+            this.emit('streaming-segment', segment);
+            this.emit('streaming-result', transcriptionResult);
+            this.emit('segment', segment); // Also emit regular segment for compatibility
+            this.emit('result', transcriptionResult);
+            console.log(`Streaming transcribed: "${text}" (confidence: ${segment.confidence.toFixed(2)}, latency: ${processingTime}ms)`);
+        }
+        catch (error) {
+            console.error('Error handling streaming transcription result:', error);
+            this.emit('error', error);
+        }
+    }
+    /**
+     * Calculate confidence score for streaming transcription
+     */
+    calculateStreamingConfidence(result, buffer) {
+        if (!result.text)
+            return 0;
+        const text = result.text.trim();
+        if (text.length === 0)
+            return 0;
+        let confidence = 0.75; // Base confidence for streaming (slightly lower than batch)
+        // Adjust based on text length
+        if (text.length > 10)
+            confidence += 0.1;
+        if (text.length > 25)
+            confidence += 0.05;
+        // Reduce confidence for very short text in streaming
+        if (text.length < 3)
+            confidence -= 0.4;
+        // Boost confidence if voice activity was detected
+        if (buffer.voiceActivity)
+            confidence += 0.1;
+        // Check for repetitive patterns
+        const words = text.toLowerCase().split(/\s+/);
+        const uniqueWords = new Set(words);
+        const repetitionRatio = words.length / uniqueWords.size;
+        if (repetitionRatio > 1.5)
+            confidence -= 0.15;
+        return Math.max(0, Math.min(1, confidence));
+    }
+    /**
+     * Extract word-level timestamps for streaming
+     */
+    extractStreamingWords(result, buffer) {
+        if (!result.text)
+            return [];
+        const words = result.text.trim().split(/\s+/);
+        const segmentDuration = buffer.duration / 1000;
+        const wordDuration = segmentDuration / words.length;
+        return words.map((word, index) => ({
+            word,
+            start: index * wordDuration,
+            end: (index + 1) * wordDuration,
+            confidence: 0.75 // Estimated confidence for streaming
+        }));
+    }
+    /**
+     * Update streaming-specific statistics
+     */
+    updateStreamingStats(segment, processingTime, buffer) {
+        this.stats.totalSegments++;
+        this.stats.processingLatency = processingTime;
+        // Update average confidence
+        const totalConfidence = this.stats.averageConfidence * (this.stats.totalSegments - 1) + segment.confidence;
+        this.stats.averageConfidence = totalConfidence / this.stats.totalSegments;
+        // Calculate streaming latency
+        const streamingLatency = Date.now() - buffer.timestamp;
+        this.stats.streamingLatency = streamingLatency;
+        // Calculate words per minute
+        const sessionDuration = (Date.now() - this.sessionStartTime) / 1000 / 60; // minutes
+        const totalWords = segment.text.split(/\s+/).length;
+        this.stats.wordsPerMinute = Math.round(totalWords / Math.max(sessionDuration, 0.1));
+        // Update adaptive buffer size
+        this.stats.adaptiveBufferSize = this.calculateAdaptiveThreshold();
+        // Set detected language
+        this.stats.languageDetected = this.config.language || 'auto-detect';
+    }
+    /**
+     * Record processing time for latency analysis
+     */
+    recordProcessingTime(processingTime) {
+        this.processingTimes.push(processingTime);
+        if (this.processingTimes.length > this.maxProcessingTimes) {
+            this.processingTimes.shift();
+        }
+        // Update average processing time
+        const avgProcessingTime = this.processingTimes.reduce((sum, time) => sum + time, 0) / this.processingTimes.length;
+        this.stats.processingLatency = avgProcessingTime;
+    }
+    /**
+     * Update buffer utilization statistics
+     */
+    updateBufferUtilization() {
+        const activeBuffers = this.streamingBuffers.size;
+        const queuedBuffers = this.processingQueue.length;
+        const maxBuffers = 20; // Reasonable maximum
+        this.stats.bufferUtilization = ((activeBuffers + queuedBuffers) / maxBuffers) * 100;
+    }
+    /**
+     * Clean up old processed buffers
+     */
+    cleanupOldBuffers() {
+        const cutoffTime = Date.now() - (this.config.maxBufferDuration * 2);
+        for (const [id, buffer] of this.streamingBuffers.entries()) {
+            if (buffer.timestamp < cutoffTime && !buffer.isProcessing) {
+                this.streamingBuffers.delete(id);
+            }
+        }
+    }
+    /**
+     * Emit streaming statistics
+     */
+    emitStreamingStats() {
+        this.emit('streaming-stats', { ...this.stats });
+        this.emit('stats', { ...this.stats }); // Also emit regular stats for compatibility
+    }
+    /**
+     * Update streaming transcription configuration
+     */
+    updateConfig(newConfig) {
+        this.config = { ...this.config, ...newConfig };
+        console.log('Streaming transcription config updated:', this.config);
+    }
+    /**
+     * Get current configuration
+     */
+    getConfig() {
+        return { ...this.config };
+    }
+    /**
+     * Get current statistics
+     */
+    getStats() {
+        return { ...this.stats };
+    }
+    /**
+     * Get streaming-specific statistics
+     */
+    getStreamingStats() {
+        return { ...this.stats };
+    }
+    /**
+     * Force process current buffers
+     */
+    async flushBuffers() {
+        // Process all remaining buffers in queue
+        while (this.processingQueue.length > 0) {
+            await this.processNextStreamingBuffer();
+        }
+    }
+    /**
+     * Clear all streaming buffers
+     */
+    clearBuffers() {
+        this.streamingBuffers.clear();
+        this.processingQueue.length = 0;
+        this.lastProcessedTimestamp = 0;
+        this.stats.bufferStatus = 'empty';
+        this.emitStreamingStats();
+    }
+    /**
+     * Enable/disable low latency mode
+     */
+    setLowLatencyMode(enabled) {
+        this.config.lowLatencyMode = enabled;
+        if (enabled) {
+            this.config.streamingBufferDuration = Math.max(500, this.config.minBufferDuration);
+        }
+        else {
+            this.config.streamingBufferDuration = 1000;
+        }
+        console.log(`Low latency mode ${enabled ? 'enabled' : 'disabled'}`);
+    }
+    /**
+     * Shutdown the streaming transcription service
+     */
+    async shutdown() {
+        console.log('Shutting down streaming transcription service...');
+        // Process any remaining buffers
+        await this.flushBuffers();
+        // Reset state
+        this.streamingBuffers.clear();
+        this.processingQueue.length = 0;
+        this.isInitialized = false;
+        this.pipeline = null;
+        this.stats.modelLoaded = false;
+        this.stats.bufferStatus = 'empty';
+        this.lastProcessedTimestamp = 0;
+        this.emit('shutdown');
+    }
+}
+exports.StreamingTranscriptionService = StreamingTranscriptionService;

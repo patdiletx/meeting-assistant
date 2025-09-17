@@ -5,6 +5,7 @@
  */
 import { EventEmitter } from 'events';
 import { AudioDeviceConfig, DeviceInfo, AudioBuffer, PerformanceMetrics, VolumeNormalizationConfig, VolumeStats, NoiseReductionConfig, NoiseReductionStats, EchoCancellationConfig, EchoCancellationStats, TranscriptionConfig, TranscriptionStats } from './types';
+import { TranscriptionMode } from './TranscriptionManager';
 export interface AudioCaptureConfig extends AudioDeviceConfig {
     deviceId?: string;
     enableMonitoring?: boolean;
@@ -13,6 +14,7 @@ export interface AudioCaptureConfig extends AudioDeviceConfig {
     noiseReduction?: Partial<NoiseReductionConfig>;
     echoCancellation?: Partial<EchoCancellationConfig>;
     transcription?: Partial<TranscriptionConfig>;
+    transcriptionMode?: TranscriptionMode;
 }
 export interface CaptureSession {
     id: string;
@@ -42,6 +44,7 @@ export declare class AudioCaptureManager extends EventEmitter {
     private noiseReduction;
     private echoCancellation;
     private transcriptionService;
+    private transcriptionManager;
     constructor(config: AudioCaptureConfig);
     /**
      * Set up volume normalizer event handlers
@@ -56,7 +59,11 @@ export declare class AudioCaptureManager extends EventEmitter {
      */
     private setupEchoCancellationEvents;
     /**
-     * Set up transcription service event handlers
+     * Set up transcription manager event handlers (AI-002)
+     */
+    private setupTranscriptionManagerEvents;
+    /**
+     * Set up transcription service event handlers (AI-001 - Legacy)
      */
     private setupTranscriptionEvents;
     /**
@@ -187,9 +194,13 @@ export declare class AudioCaptureManager extends EventEmitter {
      */
     getEchoCancellationLatency(): number;
     /**
-     * Process audio buffer for transcription
+     * Process audio buffer for transcription (AI-001 - Legacy)
      */
     private processTranscription;
+    /**
+     * Process audio buffer for streaming transcription (AI-002)
+     */
+    private processStreamingTranscription;
     /**
      * Initialize the transcription service
      */
@@ -222,6 +233,58 @@ export declare class AudioCaptureManager extends EventEmitter {
      * Shutdown transcription service
      */
     shutdownTranscription(): Promise<void>;
+    /**
+     * Initialize the transcription manager
+     */
+    initializeTranscriptionManager(): Promise<void>;
+    /**
+     * Switch transcription mode (batch/streaming/hybrid)
+     */
+    switchTranscriptionMode(mode: TranscriptionMode): Promise<void>;
+    /**
+     * Enable or disable streaming transcription
+     */
+    setStreamingTranscriptionEnabled(enabled: boolean): void;
+    /**
+     * Check if streaming transcription is enabled
+     */
+    isStreamingTranscriptionEnabled(): boolean;
+    /**
+     * Update streaming transcription configuration
+     */
+    updateStreamingTranscriptionConfig(config: any): void;
+    /**
+     * Get streaming transcription statistics
+     */
+    getStreamingTranscriptionStats(): any;
+    /**
+     * Get all transcription segments
+     */
+    getTranscriptionSegments(): any[];
+    /**
+     * Clear all transcription segments
+     */
+    clearTranscriptionSegments(): void;
+    /**
+     * Flush streaming transcription buffers (force process current audio)
+     */
+    flushStreamingTranscription(): Promise<void>;
+    /**
+     * Clear streaming transcription buffers
+     */
+    clearStreamingTranscriptionBuffers(): void;
+    /**
+     * Enable/disable low latency mode for streaming transcription
+     */
+    setStreamingTranscriptionLowLatencyMode(enabled: boolean): void;
+    /**
+     * Get transcription manager configuration
+     */
+    getTranscriptionManagerConfig(): any;
+    /**
+     * Shutdown transcription manager
+     */
+    shutdownTranscriptionManager(): Promise<void>;
     /**
      * Get current configuration
      */

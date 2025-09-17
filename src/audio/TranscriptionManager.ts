@@ -15,6 +15,7 @@ import {
 
 import { TranscriptionService } from './TranscriptionService';
 import { StreamingTranscriptionService, StreamingTranscriptionConfig, StreamingTranscriptionStats } from './StreamingTranscriptionService';
+import { SpeakerIdentificationService, SpeakerIdentificationConfig, SpeakerStats, SpeakerSegment } from './SpeakerIdentificationService';
 
 export type TranscriptionMode = 'batch' | 'streaming' | 'hybrid';
 
@@ -22,6 +23,8 @@ export interface TranscriptionManagerConfig {
   mode: TranscriptionMode;
   batchConfig?: Partial<TranscriptionConfig>;
   streamingConfig?: Partial<StreamingTranscriptionConfig>;
+  speakerIdentificationConfig?: Partial<SpeakerIdentificationConfig>;
+  enableSpeakerIdentification?: boolean;
   hybridConfig?: {
     useStreamingForRealtime: boolean;
     useBatchForAccuracy: boolean;
@@ -34,6 +37,7 @@ export interface UnifiedTranscriptionStats extends TranscriptionStats {
   mode: TranscriptionMode;
   streamingStats?: StreamingTranscriptionStats;
   batchStats?: TranscriptionStats;
+  speakerStats?: SpeakerStats;
   hybridStats?: {
     streamingSegments: number;
     batchSegments: number;
@@ -46,9 +50,11 @@ export class TranscriptionManager extends EventEmitter {
   private config: TranscriptionManagerConfig;
   private batchService: TranscriptionService | null = null;
   private streamingService: StreamingTranscriptionService | null = null;
+  private speakerService: SpeakerIdentificationService | null = null;
   private currentMode: TranscriptionMode;
   private isInitialized = false;
   private segments: TranscriptionSegment[] = [];
+  private speakerSegments: SpeakerSegment[] = [];
   private unifiedStats: UnifiedTranscriptionStats;
 
   constructor(config: TranscriptionManagerConfig) {
@@ -56,6 +62,7 @@ export class TranscriptionManager extends EventEmitter {
 
     this.config = {
       mode: 'streaming',
+      enableSpeakerIdentification: false,
       hybridConfig: {
         useStreamingForRealtime: true,
         useBatchForAccuracy: true,
@@ -95,6 +102,11 @@ export class TranscriptionManager extends EventEmitter {
       if (this.config.mode === 'streaming' || this.config.mode === 'hybrid') {
         this.streamingService = new StreamingTranscriptionService(this.config.streamingConfig);
         this.setupStreamingServiceEvents();
+      }
+
+      if (this.config.enableSpeakerIdentification) {
+        this.speakerService = new SpeakerIdentificationService(this.config.speakerIdentificationConfig);
+        this.setupSpeakerServiceEvents();
       }
 
     } catch (error) {
@@ -169,6 +181,64 @@ export class TranscriptionManager extends EventEmitter {
   }
 
   /**
+   * Set up speaker identification service event handlers
+   */
+  private setupSpeakerServiceEvents(): void {
+    if (!this.speakerService) return;
+
+    this.speakerService.on('speaker-identified', (identification) => {
+      this.emit('speaker-identified', identification);
+    });
+
+    this.speakerService.on('speaker-segment', (segment) => {
+      this.handleSpeakerSegment(segment);
+    });
+
+    this.speakerService.on('new-speaker', (profile) => {
+      this.emit('new-speaker', profile);
+    });
+
+    this.speakerService.on('speaker-profile-updated', (profile) => {
+      this.emit('speaker-profile-updated', profile);
+    });
+
+    this.speakerService.on('transcription-speaker-matched', (match) => {
+      this.emit('transcription-speaker-matched', match);
+    });
+
+    this.speakerService.on('stats-updated', (stats) => {
+      this.updateUnifiedStats('speaker', stats);
+    });
+
+    this.speakerService.on('error', (error) => {
+      this.emit('error', error);
+    });
+
+    this.speakerService.on('initialized', () => {
+      this.emit('speaker-service-initialized');
+      this.checkInitializationComplete();
+    });
+
+    this.speakerService.on('shutdown', () => {
+      this.emit('speaker-service-shutdown');
+    });
+  }
+
+  /**
+   * Handle speaker segment
+   */
+  private handleSpeakerSegment(segment: SpeakerSegment): void {
+    this.speakerSegments.push(segment);
+
+    // Limit stored segments
+    if (this.speakerSegments.length > 1000) {
+      this.speakerSegments = this.speakerSegments.slice(-500);
+    }
+
+    this.emit('speaker-segment', segment);
+  }
+
+  /**
    * Handle segment from batch service
    */
   private handleBatchSegment(segment: TranscriptionSegment): void {
@@ -200,6 +270,13 @@ export class TranscriptionManager extends EventEmitter {
       // In streaming mode, emit directly
       this.addSegment(segment);
       this.emit('segment', segment);
+    }
+
+    // Process transcription segment with speaker identification
+    if (this.speakerService && this.config.enableSpeakerIdentification) {
+      this.speakerService.processTranscriptionSegment(segment).catch(error => {
+        console.error('Error processing transcription segment for speaker identification:', error);
+      });
     }
   }
 
@@ -246,11 +323,13 @@ export class TranscriptionManager extends EventEmitter {
   /**
    * Update unified statistics
    */
-  private updateUnifiedStats(source: 'batch' | 'streaming', stats: TranscriptionStats | StreamingTranscriptionStats): void {
+  private updateUnifiedStats(source: 'batch' | 'streaming' | 'speaker', stats: TranscriptionStats | StreamingTranscriptionStats | SpeakerStats): void {
     if (source === 'batch') {
       this.unifiedStats.batchStats = stats as TranscriptionStats;
-    } else {
+    } else if (source === 'streaming') {
       this.unifiedStats.streamingStats = stats as StreamingTranscriptionStats;
+    } else if (source === 'speaker') {
+      this.unifiedStats.speakerStats = stats as SpeakerStats;
     }
 
     // Update unified stats based on current mode
@@ -289,7 +368,7 @@ export class TranscriptionManager extends EventEmitter {
       this.unifiedStats.hybridStats = {
         streamingSegments: streamingStats.totalSegments,
         batchSegments: batchStats.totalSegments,
-        averageStreamingLatency: 'streamingLatency' in streamingStats ? streamingStats.streamingLatency : streamingStats.processingLatency,
+        averageStreamingLatency: (streamingStats as any).streamingLatency || streamingStats.processingLatency,
         averageBatchAccuracy: batchStats.averageConfidence
       };
     } else if (streamingStats) {
@@ -305,8 +384,9 @@ export class TranscriptionManager extends EventEmitter {
   private checkInitializationComplete(): void {
     const batchReady = !this.batchService || this.batchService.getStats().modelLoaded;
     const streamingReady = !this.streamingService || this.streamingService.getStats().modelLoaded;
+    const speakerReady = !this.speakerService || !this.config.enableSpeakerIdentification;
 
-    if (batchReady && streamingReady && !this.isInitialized) {
+    if (batchReady && streamingReady && speakerReady && !this.isInitialized) {
       this.isInitialized = true;
       this.unifiedStats.modelLoaded = true;
       this.emit('initialized', { mode: this.currentMode });
@@ -330,6 +410,10 @@ export class TranscriptionManager extends EventEmitter {
 
       if (this.streamingService) {
         promises.push(this.streamingService.initialize());
+      }
+
+      if (this.speakerService) {
+        promises.push(this.speakerService.initialize());
       }
 
       await Promise.all(promises);
@@ -360,6 +444,10 @@ export class TranscriptionManager extends EventEmitter {
 
       if (this.batchService && this.config.mode === 'batch') {
         promises.push(this.batchService.processAudioBuffer(audioBuffer));
+      }
+
+      if (this.speakerService && this.config.enableSpeakerIdentification) {
+        promises.push(this.speakerService.processAudioBuffer(audioBuffer));
       }
 
       await Promise.all(promises);
@@ -519,6 +607,75 @@ export class TranscriptionManager extends EventEmitter {
   }
 
   /**
+   * Enable/disable speaker identification
+   */
+  setSpeakerIdentificationEnabled(enabled: boolean): void {
+    this.config.enableSpeakerIdentification = enabled;
+
+    if (enabled && !this.speakerService) {
+      // Initialize speaker service if not already created
+      this.speakerService = new SpeakerIdentificationService(this.config.speakerIdentificationConfig);
+      this.setupSpeakerServiceEvents();
+      this.speakerService.initialize().catch(error => {
+        console.error('Failed to initialize speaker service:', error);
+        this.emit('error', error);
+      });
+    } else if (this.speakerService) {
+      this.speakerService.setEnabled(enabled);
+    }
+
+    console.log(`Speaker identification ${enabled ? 'enabled' : 'disabled'}`);
+  }
+
+  /**
+   * Check if speaker identification is enabled
+   */
+  isSpeakerIdentificationEnabled(): boolean {
+    return this.config.enableSpeakerIdentification || false;
+  }
+
+  /**
+   * Get all speaker profiles
+   */
+  getSpeakerProfiles(): any[] {
+    return this.speakerService ? this.speakerService.getSpeakerProfiles() : [];
+  }
+
+  /**
+   * Get speaker profile by ID
+   */
+  getSpeakerProfile(speakerId: string): any | undefined {
+    return this.speakerService ? this.speakerService.getSpeakerProfile(speakerId) : undefined;
+  }
+
+  /**
+   * Get all speaker segments
+   */
+  getSpeakerSegments(): SpeakerSegment[] {
+    return [...this.speakerSegments];
+  }
+
+  /**
+   * Clear all speaker data
+   */
+  clearSpeakers(): void {
+    if (this.speakerService) {
+      this.speakerService.clearSpeakers();
+    }
+    this.speakerSegments = [];
+  }
+
+  /**
+   * Update speaker identification configuration
+   */
+  updateSpeakerConfig(config: Partial<SpeakerIdentificationConfig>): void {
+    if (this.speakerService) {
+      this.speakerService.updateConfig(config);
+    }
+    this.config.speakerIdentificationConfig = { ...this.config.speakerIdentificationConfig, ...config };
+  }
+
+  /**
    * Shutdown the transcription manager
    */
   async shutdown(): Promise<void> {
@@ -534,9 +691,14 @@ export class TranscriptionManager extends EventEmitter {
       promises.push(this.streamingService.shutdown());
     }
 
+    if (this.speakerService) {
+      promises.push(this.speakerService.shutdown());
+    }
+
     await Promise.all(promises);
 
     this.segments = [];
+    this.speakerSegments = [];
     this.isInitialized = false;
     this.unifiedStats.modelLoaded = false;
 

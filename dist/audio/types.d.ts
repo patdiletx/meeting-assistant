@@ -339,3 +339,25 @@ export interface SpeakerIdentificationResult {
     isNewSpeaker: boolean;
     profile?: SpeakerProfile;
 }
+export interface StreamingTranscriptionConfig extends TranscriptionConfig {
+    streamingBufferDuration: number;
+    overlapDuration: number;
+    enableVoiceActivityDetection: boolean;
+    voiceActivityThreshold: number;
+    adaptiveBuffering: boolean;
+    minBufferDuration: number;
+    maxBufferDuration: number;
+    enableWordBoundaryDetection: boolean;
+    speakerAdaptation: boolean;
+    lowLatencyMode: boolean;
+}
+export interface StreamingTranscriptionStats extends TranscriptionStats {
+    streamingLatency: number;
+    bufferUtilization: number;
+    voiceActivityAccuracy: number;
+    droppedBuffers: number;
+    adaptiveBufferSize: number;
+    speakerAdaptationProgress: number;
+    wordBoundaryAccuracy: number;
+}
+export type TranscriptionMode = 'batch' | 'streaming' | 'hybrid';

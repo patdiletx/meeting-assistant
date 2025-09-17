@@ -37,6 +37,15 @@ export declare class TranscriptionService extends EventEmitter {
      */
     private handleTranscriptionResult;
     /**
+     * Simulate transcription for testing purposes
+     * In production, this would be replaced with actual Whisper pipeline calls
+     */
+    private simulateTranscription;
+    /**
+     * Calculate audio energy to detect speech activity
+     */
+    private calculateAudioEnergy;
+    /**
      * Calculate confidence score from model output
      */
     private calculateConfidence;

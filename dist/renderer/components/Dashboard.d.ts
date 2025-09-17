@@ -1,6 +1,7 @@
 import React from 'react';
 import { AudioStatus } from './StatusIndicator';
 import { TranscriptionSegment, TranscriptionStats, TranscriptionConfig } from '../../audio/types';
+import { TranscriptionMode, StreamingTranscriptionStats } from '../../audio/StreamingTranscriptionService';
 interface DashboardProps {
     status: AudioStatus;
     statusMessage: string;
@@ -14,6 +15,10 @@ interface DashboardProps {
     transcriptionSegments: TranscriptionSegment[];
     transcriptionStats: TranscriptionStats | null;
     transcriptionConfig: TranscriptionConfig | null;
+    streamingTranscriptionSegments: TranscriptionSegment[];
+    streamingTranscriptionStats: StreamingTranscriptionStats | null;
+    transcriptionMode: TranscriptionMode;
+    useStreamingTranscription: boolean;
     onCreateDevice: () => Promise<void>;
     onStartStreaming: () => Promise<void>;
     onStopStreaming: () => Promise<void>;
@@ -23,6 +28,9 @@ interface DashboardProps {
     onToggleTranscription?: (enabled: boolean) => void;
     onUpdateTranscriptionConfig?: (config: Partial<TranscriptionConfig>) => void;
     onClearTranscripts?: () => void;
+    onSwitchTranscriptionMode?: (mode: TranscriptionMode) => void;
+    onSetLowLatencyMode?: (enabled: boolean) => void;
+    onToggleStreamingTranscription?: (enabled: boolean) => void;
 }
 declare const Dashboard: React.FC<DashboardProps>;
 export default Dashboard;
