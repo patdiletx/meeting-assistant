@@ -39,13 +39,23 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 const electron_1 = require("electron");
 const path = __importStar(require("path"));
+var AudioStatus;
+(function (AudioStatus) {
+    AudioStatus["INACTIVE"] = "inactive";
+    AudioStatus["ACTIVE"] = "active";
+    AudioStatus["MUTED"] = "muted";
+})(AudioStatus || (AudioStatus = {}));
 class OyemeBienApp {
     constructor() {
         this.mainWindow = null;
+        this.tray = null;
+        this.audioStatus = AudioStatus.INACTIVE;
     }
     async initialize() {
         // Wait for Electron to be ready
         await electron_1.app.whenReady();
+        // Create system tray first
+        this.createSystemTray();
         // Create main window
         this.createMainWindow();
         // Set up basic IPC handlers
@@ -77,7 +87,14 @@ class OyemeBienApp {
         this.mainWindow.once('ready-to-show', () => {
             this.mainWindow?.show();
         });
-        // Handle window closed
+        // Handle window closed - minimize to tray instead of closing
+        this.mainWindow.on('close', (event) => {
+            if (!electron_1.app.isQuitting) {
+                event.preventDefault();
+                this.mainWindow?.hide();
+                this.showTrayNotification('OyemeBien minimized to system tray');
+            }
+        });
         this.mainWindow.on('closed', () => {
             this.mainWindow = null;
         });
@@ -122,6 +139,13 @@ class OyemeBienApp {
         electron_1.ipcMain.handle('audio:shutdown', async () => {
             return { success: true };
         });
+        // System tray control
+        electron_1.ipcMain.handle('tray:set-status', (_, status) => {
+            this.setAudioStatus(status);
+        });
+        electron_1.ipcMain.handle('tray:get-status', () => {
+            return this.audioStatus;
+        });
     }
     setupAppLifecycle() {
         // Handle app activation (macOS)
@@ -130,15 +154,186 @@ class OyemeBienApp {
                 this.createMainWindow();
             }
         });
-        // Handle all windows closed
+        // Handle all windows closed - don't quit if tray exists
         electron_1.app.on('window-all-closed', () => {
-            if (process.platform !== 'darwin') {
+            // Keep app running in system tray
+            if (process.platform !== 'darwin' && !this.tray) {
                 electron_1.app.quit();
             }
         });
         // Handle app quit
         electron_1.app.on('before-quit', async () => {
+            electron_1.app.isQuitting = true;
             console.log('Application shutting down...');
+            if (this.tray) {
+                this.tray.destroy();
+                this.tray = null;
+            }
+        });
+    }
+    createSystemTray() {
+        // Create tray icon with a simple microphone icon
+        const iconPath = this.getTrayIconPath();
+        this.tray = new electron_1.Tray(iconPath);
+        this.tray.setToolTip('OyemeBien - Audio Enhancement');
+        // Create context menu
+        this.updateTrayMenu();
+        // Handle tray click
+        this.tray.on('click', () => {
+            this.toggleMainWindow();
+        });
+        // Handle double click
+        this.tray.on('double-click', () => {
+            this.showMainWindow();
+        });
+    }
+    getTrayIconPath() {
+        // Create a simple icon programmatically since we might not have PNG files
+        const iconSize = process.platform === 'darwin' ? 16 : 32;
+        // For now, use a simple dot as icon - in production this would be a proper icon file
+        const canvas = new Array(iconSize * iconSize * 4).fill(0);
+        // Create a simple microphone shape programmatically
+        const centerX = iconSize / 2;
+        const centerY = iconSize / 2;
+        for (let y = 0; y < iconSize; y++) {
+            for (let x = 0; x < iconSize; x++) {
+                const index = (y * iconSize + x) * 4;
+                // Create a simple microphone shape
+                if ((x >= centerX - 2 && x <= centerX + 2 && y >= 4 && y <= 10) ||
+                    (x >= centerX - 4 && x <= centerX + 4 && y >= 10 && y <= 12) ||
+                    (x >= centerX - 1 && x <= centerX + 1 && y >= 12 && y <= 14)) {
+                    // Set pixel to black with full opacity
+                    canvas[index] = 0; // R
+                    canvas[index + 1] = 0; // G
+                    canvas[index + 2] = 0; // B
+                    canvas[index + 3] = 255; // A
+                }
+            }
+        }
+        return electron_1.nativeImage.createFromBuffer(Buffer.from(canvas), {
+            width: iconSize,
+            height: iconSize
+        });
+    }
+    updateTrayMenu() {
+        if (!this.tray)
+            return;
+        const contextMenu = electron_1.Menu.buildFromTemplate([
+            {
+                label: `Status: ${this.audioStatus.toUpperCase()}`,
+                enabled: false
+            },
+            { type: 'separator' },
+            {
+                label: 'Show OyemeBien',
+                click: () => this.showMainWindow()
+            },
+            {
+                label: 'Hide OyemeBien',
+                click: () => this.hideMainWindow(),
+                enabled: this.mainWindow?.isVisible() || false
+            },
+            { type: 'separator' },
+            {
+                label: 'Audio Status',
+                submenu: [
+                    {
+                        label: 'Inactive',
+                        type: 'radio',
+                        checked: this.audioStatus === AudioStatus.INACTIVE,
+                        click: () => this.setAudioStatus(AudioStatus.INACTIVE)
+                    },
+                    {
+                        label: 'Active',
+                        type: 'radio',
+                        checked: this.audioStatus === AudioStatus.ACTIVE,
+                        click: () => this.setAudioStatus(AudioStatus.ACTIVE)
+                    },
+                    {
+                        label: 'Muted',
+                        type: 'radio',
+                        checked: this.audioStatus === AudioStatus.MUTED,
+                        click: () => this.setAudioStatus(AudioStatus.MUTED)
+                    }
+                ]
+            },
+            { type: 'separator' },
+            {
+                label: 'About OyemeBien',
+                click: () => this.showAbout()
+            },
+            {
+                label: 'Quit',
+                click: () => {
+                    electron_1.app.isQuitting = true;
+                    electron_1.app.quit();
+                }
+            }
+        ]);
+        this.tray.setContextMenu(contextMenu);
+    }
+    setAudioStatus(status) {
+        this.audioStatus = status;
+        this.updateTrayIcon();
+        this.updateTrayMenu();
+        this.sendToRenderer('audio-status-changed', status);
+    }
+    updateTrayIcon() {
+        if (!this.tray)
+            return;
+        // Update tooltip
+        const statusText = this.audioStatus === AudioStatus.ACTIVE ? 'Active' :
+            this.audioStatus === AudioStatus.MUTED ? 'Muted' : 'Inactive';
+        this.tray.setToolTip(`OyemeBien - ${statusText}`);
+        // In a full implementation, you would change the icon based on status
+        // For now, we'll keep the same icon but update the tooltip
+    }
+    toggleMainWindow() {
+        if (!this.mainWindow) {
+            this.createMainWindow();
+            return;
+        }
+        if (this.mainWindow.isVisible()) {
+            this.mainWindow.hide();
+        }
+        else {
+            this.showMainWindow();
+        }
+    }
+    showMainWindow() {
+        if (!this.mainWindow) {
+            this.createMainWindow();
+            return;
+        }
+        this.mainWindow.show();
+        this.mainWindow.focus();
+        if (process.platform === 'darwin') {
+            electron_1.app.dock.show();
+        }
+    }
+    hideMainWindow() {
+        if (this.mainWindow) {
+            this.mainWindow.hide();
+        }
+        if (process.platform === 'darwin') {
+            electron_1.app.dock.hide();
+        }
+    }
+    showTrayNotification(message) {
+        if (this.tray) {
+            this.tray.displayBalloon({
+                title: 'OyemeBien',
+                content: message
+            });
+        }
+    }
+    showAbout() {
+        const { dialog } = require('electron');
+        dialog.showMessageBox({
+            type: 'info',
+            title: 'About OyemeBien',
+            message: 'OyemeBien Audio Enhancement',
+            detail: `Version: ${electron_1.app.getVersion()}\nReal-time audio enhancement for better communication.`
         });
     }
     sendToRenderer(channel, data) {

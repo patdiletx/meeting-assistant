@@ -56,6 +56,30 @@ export declare class DeviceManager extends EventEmitter {
      */
     setDefaultInputDevice(deviceId: string): Promise<void>;
     /**
+     * Get all available microphones (input devices only)
+     */
+    getAvailableMicrophones(): Promise<DeviceInfo[]>;
+    /**
+     * Get the currently selected input device
+     */
+    getCurrentInputDevice(): Promise<DeviceInfo | null>;
+    /**
+     * Test device connectivity and capabilities
+     */
+    testDevice(deviceId: string): Promise<{
+        isConnected: boolean;
+        canCapture: boolean;
+        latency: number;
+        quality: string;
+    }>;
+    /**
+     * Get devices grouped by type (physical/virtual)
+     */
+    getDevicesByType(): Promise<{
+        physical: DeviceInfo[];
+        virtual: DeviceInfo[];
+    }>;
+    /**
      * Refresh device list
      */
     refreshDevices(): Promise<void>;
@@ -88,6 +112,10 @@ export declare class DeviceManager extends EventEmitter {
     private getPhysicalDeviceCapabilities;
     private isDefaultDevice;
     private setSystemDefaultDevice;
+    private testPhysicalDeviceConnection;
+    private setWindowsDefaultDevice;
+    private setMacOSDefaultDevice;
+    private setLinuxDefaultDevice;
     private setupRegistryEventHandlers;
     private setupVirtualDeviceEventHandlers;
     /**

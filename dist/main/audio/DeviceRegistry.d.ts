@@ -60,6 +60,23 @@ export declare class DeviceRegistry extends EventEmitter {
      */
     isDeviceActive(deviceId: string): boolean;
     /**
+     * Select a device for use (convenience method)
+     */
+    selectDevice(deviceId: string): Promise<RegisteredDevice>;
+    /**
+     * Filter devices by criteria
+     */
+    filterDevices(criteria: {
+        isActive?: boolean;
+        manufacturer?: string;
+        sampleRateMin?: number;
+        channelCountMin?: number;
+    }): RegisteredDevice[];
+    /**
+     * Get available devices for selection
+     */
+    getAvailableDevicesForSelection(): DeviceInfo[];
+    /**
      * Get device statistics
      */
     getRegistryStats(): {

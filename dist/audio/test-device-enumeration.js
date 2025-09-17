@@ -52,7 +52,8 @@ async function testDeviceEnumeration() {
         const virtualDevice = await deviceManager.createVirtualDevice({
             sampleRate: 48000,
             channelCount: 1,
-            bufferSize: 256
+            bufferSize: 256,
+            bitDepth: 16
         }, {
             name: 'Test Virtual Microphone',
             manufacturer: 'OyemeBien'

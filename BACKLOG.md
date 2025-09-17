@@ -34,7 +34,7 @@
 | SYS-002 | Critical | 🟢 | Native audio permissions handling | 3h | SYS-001 | Claude | ✅ Implemented cross-platform microphone permissions with native dialogs, IPC communication, permission caching, comprehensive error handling, and integration with virtual audio devices |
 | SYS-003 | High | 🟢 | Virtual device registration | 5h | AUD-001, SYS-002 | Claude | ✅ Implemented comprehensive virtual device registration system with DeviceRegistry and DeviceManager, supporting cross-platform OS-level device creation, enumeration, and management |
 | SYS-004 | High | 🟢 | Audio device enumeration | 2h | SYS-003 | Claude | ✅ Implemented comprehensive device enumeration system with physical/virtual device discovery, filtering, selection interface, and cross-platform support |
-| SYS-005 | Medium | 🔴 | System tray integration | 3h | SYS-001 | - | Minimize to tray, status indicators |
+| SYS-005 | Medium | 🟢 | System tray integration | 3h | SYS-001 | Claude | ✅ Implemented complete system tray integration with minimize to tray functionality, status indicators (inactive/active/muted), context menu with app controls, show/hide functionality, tray notifications, and programmatic icon generation |
 
 ## 🎨 Phase 1: User Interface
 
