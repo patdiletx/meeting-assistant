@@ -36,9 +36,13 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 const electron_1 = require("electron");
 const path = __importStar(require("path"));
+const electron_store_1 = __importDefault(require("electron-store"));
 var AudioStatus;
 (function (AudioStatus) {
     AudioStatus["INACTIVE"] = "inactive";
@@ -53,6 +57,8 @@ class OyemeBienApp {
         this.isQuitting = false;
     }
     async initialize() {
+        // Initialize storage
+        this.store = new electron_store_1.default();
         // Wait for Electron to be ready
         await electron_1.app.whenReady();
         // Create system tray first
@@ -146,6 +152,68 @@ class OyemeBienApp {
         });
         electron_1.ipcMain.handle('tray:get-status', () => {
             return this.audioStatus;
+        });
+        // Settings handlers
+        electron_1.ipcMain.handle('settings:get', (_, key) => {
+            return this.store.get(key);
+        });
+        electron_1.ipcMain.handle('settings:set', (_, key, value) => {
+            this.store.set(key, value);
+        });
+        electron_1.ipcMain.handle('settings:get-all', () => {
+            return this.store.store;
+        });
+        electron_1.ipcMain.handle('settings:clear', () => {
+            this.store.clear();
+        });
+        electron_1.ipcMain.handle('settings:has', (_, key) => {
+            return this.store.has(key);
+        });
+        // Additional audio handlers for onboarding
+        electron_1.ipcMain.handle('audio:get-available-devices', async () => {
+            // Simulate device enumeration - in real implementation this would query actual audio devices
+            return {
+                input: [
+                    { id: 'default-input', name: 'Default Microphone', isDefault: true, isVirtual: false },
+                    { id: 'built-in-mic', name: 'Built-in Microphone', isDefault: false, isVirtual: false },
+                    { id: 'usb-headset', name: 'USB Headset Microphone', isDefault: false, isVirtual: false }
+                ],
+                output: [
+                    { id: 'default-output', name: 'Default Speakers', isDefault: true, isVirtual: false },
+                    { id: 'built-in-speakers', name: 'Built-in Speakers', isDefault: false, isVirtual: false },
+                    { id: 'usb-headset-speakers', name: 'USB Headset Speakers', isDefault: false, isVirtual: false }
+                ]
+            };
+        });
+        electron_1.ipcMain.handle('audio:request-microphone-permission', async () => {
+            try {
+                // Request microphone permission
+                if (process.platform === 'darwin') {
+                    const status = electron_1.systemPreferences.getMediaAccessStatus('microphone');
+                    if (status === 'not-determined') {
+                        // This will trigger the permission dialog
+                        return await electron_1.systemPreferences.askForMediaAccess('microphone');
+                    }
+                    return status === 'granted';
+                }
+                else {
+                    // On Windows/Linux, permission is usually granted by default
+                    return true;
+                }
+            }
+            catch (error) {
+                console.error('Permission request failed:', error);
+                return false;
+            }
+        });
+        electron_1.ipcMain.handle('audio:start-audio-test', async () => {
+            // Simulate starting an audio test
+            console.log('Starting audio test...');
+            return { success: true };
+        });
+        electron_1.ipcMain.handle('audio:get-test-results', async () => {
+            // Simulate audio test results with a quality score
+            return Math.floor(Math.random() * 20) + 80; // Random score between 80-100
         });
     }
     setupAppLifecycle() {

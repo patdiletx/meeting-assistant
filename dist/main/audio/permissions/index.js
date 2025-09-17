@@ -11,4 +11,4 @@ Object.defineProperty(exports, "PermissionStatus", { enumerable: true, get: func
 Object.defineProperty(exports, "audioPermissions", { enumerable: true, get: function () { return AudioPermissions_1.audioPermissions; } });
 var PermissionsIPC_1 = require("./PermissionsIPC");
 Object.defineProperty(exports, "PermissionsIPC", { enumerable: true, get: function () { return PermissionsIPC_1.PermissionsIPC; } });
-exports.default = { AudioPermissions, PermissionsIPC };
+// export default { AudioPermissions, PermissionsIPC };
