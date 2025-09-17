@@ -273,6 +273,60 @@ export class DeviceRegistry extends EventEmitter {
   }
 
   /**
+   * Select a device for use (convenience method)
+   */
+  async selectDevice(deviceId: string): Promise<RegisteredDevice> {
+    const device = this.getDevice(deviceId);
+    if (!device) {
+      throw new Error(`Device not found: ${deviceId}`);
+    }
+
+    if (!device.isRegistered) {
+      throw new Error(`Device is not registered: ${deviceId}`);
+    }
+
+    device.lastAccess = Date.now();
+    this.emit('device-selected', { deviceId, device });
+
+    return device;
+  }
+
+  /**
+   * Filter devices by criteria
+   */
+  filterDevices(criteria: {
+    isActive?: boolean;
+    manufacturer?: string;
+    sampleRateMin?: number;
+    channelCountMin?: number;
+  }): RegisteredDevice[] {
+    const devices = Array.from(this.devices.values());
+
+    return devices.filter(device => {
+      if (criteria.isActive !== undefined && (device.handle !== null) !== criteria.isActive) {
+        return false;
+      }
+      if (criteria.manufacturer && device.properties.manufacturer !== criteria.manufacturer) {
+        return false;
+      }
+      if (criteria.sampleRateMin && device.properties.sampleRates.every(rate => rate < criteria.sampleRateMin!)) {
+        return false;
+      }
+      if (criteria.channelCountMin && device.properties.channelConfigs.every(config => config.channels < criteria.channelCountMin!)) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  /**
+   * Get available devices for selection
+   */
+  getAvailableDevicesForSelection(): DeviceInfo[] {
+    return this.getRegisteredDevices().filter(device => device.isActive);
+  }
+
+  /**
    * Get device statistics
    */
   getRegistryStats(): {

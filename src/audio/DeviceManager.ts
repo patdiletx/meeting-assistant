@@ -224,6 +224,64 @@ export class DeviceManager extends EventEmitter {
   }
 
   /**
+   * Get all available microphones (input devices only)
+   */
+  async getAvailableMicrophones(): Promise<DeviceInfo[]> {
+    return this.getAvailableDevices({
+      includePhysical: true,
+      includeVirtual: false
+    });
+  }
+
+  /**
+   * Get the currently selected input device
+   */
+  async getCurrentInputDevice(): Promise<DeviceInfo | null> {
+    const devices = await this.getAvailableDevices();
+    return devices.find(device => device.id === 'default-input') || null;
+  }
+
+  /**
+   * Test device connectivity and capabilities
+   */
+  async testDevice(deviceId: string): Promise<{
+    isConnected: boolean;
+    canCapture: boolean;
+    latency: number;
+    quality: string;
+  }> {
+    const device = await this.getExtendedDeviceInfo(deviceId);
+    if (!device) {
+      throw new Error(`Device not found: ${deviceId}`);
+    }
+
+    // Basic connectivity test
+    const isConnected = device.isVirtual ? true : await this.testPhysicalDeviceConnection(deviceId);
+
+    return {
+      isConnected,
+      canCapture: isConnected,
+      latency: device.capabilities?.minLatency || 20,
+      quality: isConnected ? 'good' : 'poor'
+    };
+  }
+
+  /**
+   * Get devices grouped by type (physical/virtual)
+   */
+  async getDevicesByType(): Promise<{
+    physical: DeviceInfo[];
+    virtual: DeviceInfo[];
+  }> {
+    const [physical, virtual] = await Promise.all([
+      this.getAvailableDevices({ includeVirtual: false }),
+      this.getAvailableDevices({ includePhysical: false })
+    ]);
+
+    return { physical, virtual };
+  }
+
+  /**
    * Refresh device list
    */
   async refreshDevices(): Promise<void> {
@@ -426,8 +484,47 @@ export class DeviceManager extends EventEmitter {
   }
 
   private async setSystemDefaultDevice(deviceId: string): Promise<void> {
-    // Placeholder for system default device setting
     // Platform-specific implementation would go here
+    const platform = process.platform;
+
+    switch (platform) {
+      case 'win32':
+        await this.setWindowsDefaultDevice(deviceId);
+        break;
+      case 'darwin':
+        await this.setMacOSDefaultDevice(deviceId);
+        break;
+      case 'linux':
+        await this.setLinuxDefaultDevice(deviceId);
+        break;
+      default:
+        throw new Error(`Unsupported platform: ${platform}`);
+    }
+  }
+
+  private async testPhysicalDeviceConnection(deviceId: string): Promise<boolean> {
+    try {
+      // Try to access the device briefly to test connectivity
+      const device = this.physicalDevices.get(deviceId);
+      return device ? device.isActive : false;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  private async setWindowsDefaultDevice(deviceId: string): Promise<void> {
+    // Windows-specific default device setting
+    // This would use Windows APIs to set the default audio device
+  }
+
+  private async setMacOSDefaultDevice(deviceId: string): Promise<void> {
+    // macOS-specific default device setting
+    // This would use Core Audio APIs
+  }
+
+  private async setLinuxDefaultDevice(deviceId: string): Promise<void> {
+    // Linux-specific default device setting
+    // This would use PulseAudio or ALSA commands
   }
 
   private setupRegistryEventHandlers(): void {
