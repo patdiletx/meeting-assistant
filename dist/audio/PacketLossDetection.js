@@ -14,11 +14,19 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PacketLossDetection = void 0;
 const events_1 = require("events");
 const types_1 = require("./types");
+const VoicePredictionModel_1 = require("./ml/VoicePredictionModel");
+const VoiceFingerprintingService_1 = require("./ml/VoiceFingerprintingService");
+const NeuralInferenceEngine_1 = require("./ml/NeuralInferenceEngine");
 class PacketLossDetection extends events_1.EventEmitter {
     constructor(sampleRate, config = {}) {
         super();
         this.voiceProfile = null;
         this.isActive = false;
+        // ML components
+        this.voicePredictionModel = null;
+        this.voiceFingerprintingService = null;
+        this.neuralInferenceEngine = null;
+        this.mlInitialized = false;
         // Gap detection state
         this.audioHistory = [];
         this.energyHistory = [];
@@ -43,6 +51,14 @@ class PacketLossDetection extends events_1.EventEmitter {
             predictionModel: 'adaptive',
             adaptationRate: 0.1,
             confidenceThreshold: 0.7,
+            mlConfig: {
+                modelType: 'gru',
+                enableVoiceAdaptation: true,
+                maxInferenceLatency: 3, // 3ms target
+                fallbackToSimple: true,
+                enableContinuousLearning: true,
+                modelPath: undefined
+            },
             ...config
         };
         this.stats = {
@@ -60,6 +76,100 @@ class PacketLossDetection extends events_1.EventEmitter {
         if (this.config.voiceCharacteristics) {
             this.voiceProfile = { ...this.config.voiceCharacteristics };
         }
+        // Initialize ML components if neural prediction is enabled
+        if (this.config.predictionModel === 'neural' || this.config.predictionModel === 'adaptive') {
+            this.initializeMLComponents();
+        }
+    }
+    /**
+     * Initialize ML components for neural packet loss recovery
+     */
+    async initializeMLComponents() {
+        try {
+            const mlConfig = this.config.mlConfig;
+            if (!mlConfig)
+                return;
+            // Initialize voice fingerprinting service
+            const fingerprintConfig = {
+                enabled: mlConfig.enableVoiceAdaptation,
+                learningRate: this.config.adaptationRate,
+                confidenceThreshold: this.config.confidenceThreshold,
+                enableCrossTalk: true,
+                persistProfiles: mlConfig.enableContinuousLearning
+            };
+            this.voiceFingerprintingService = new VoiceFingerprintingService_1.VoiceFingerprintingService(this.sampleRate, fingerprintConfig);
+            // Initialize voice prediction model
+            const predictionConfig = {
+                modelType: mlConfig.modelType,
+                enableVoiceAdaptation: mlConfig.enableVoiceAdaptation,
+                adaptationRate: this.config.adaptationRate,
+                predictionHorizon: Math.floor((this.config.maxGapFill / 1000) * this.sampleRate)
+            };
+            this.voicePredictionModel = new VoicePredictionModel_1.VoicePredictionModel(this.sampleRate, predictionConfig);
+            // Initialize neural inference engine
+            if (mlConfig.modelPath) {
+                // Load pre-trained model weights
+                const weights = await this.loadModelWeights(mlConfig.modelPath);
+                const inferenceConfig = {
+                    maxLatency: mlConfig.maxInferenceLatency,
+                    enableSIMD: true,
+                    enableQuantization: false,
+                    enableHardwareAcceleration: true
+                };
+                this.neuralInferenceEngine = new NeuralInferenceEngine_1.NeuralInferenceEngine(weights, inferenceConfig);
+            }
+            // Start voice fingerprinting service
+            if (this.voiceFingerprintingService) {
+                this.voiceFingerprintingService.start();
+            }
+            this.mlInitialized = true;
+            this.emit('ml-initialized', {
+                hasVoiceFingerprinting: !!this.voiceFingerprintingService,
+                hasVoicePrediction: !!this.voicePredictionModel,
+                hasNeuralInference: !!this.neuralInferenceEngine
+            });
+        }
+        catch (error) {
+            console.error('Failed to initialize ML components:', error);
+            this.mlInitialized = false;
+            if (mlConfig?.fallbackToSimple) {
+                console.log('Falling back to simple prediction model');
+                this.config.predictionModel = 'simple';
+            }
+        }
+    }
+    /**
+     * Load model weights from file or URL
+     */
+    async loadModelWeights(modelPath) {
+        // This would load actual model weights in a real implementation
+        // For now, return dummy weights structure
+        return {
+            embedding: {
+                weights: new Float32Array(32 * 48), // 32 features -> 48 hidden
+                bias: new Float32Array(48),
+                inputSize: 32,
+                outputSize: 48
+            },
+            recurrent: {
+                layers: [{
+                        weights: {
+                            input: new Float32Array(48 * 32 * 3), // GRU gates
+                            hidden: new Float32Array(48 * 32 * 3),
+                            bias: new Float32Array(32 * 3)
+                        },
+                        size: 32,
+                        gates: 3
+                    }],
+                type: 'gru'
+            },
+            output: {
+                weights: new Float32Array(32), // 32 hidden -> 1 output
+                bias: new Float32Array(1),
+                inputSize: 32,
+                outputSize: 1
+            }
+        };
     }
     /**
      * Start packet loss detection
@@ -86,7 +196,7 @@ class PacketLossDetection extends events_1.EventEmitter {
     /**
      * Process incoming audio buffer and detect/recover packet loss
      */
-    processAudioBuffer(inputBuffer) {
+    async processAudioBuffer(inputBuffer) {
         if (!this.isActive || !this.config.enabled) {
             return inputBuffer;
         }
@@ -100,11 +210,19 @@ class PacketLossDetection extends events_1.EventEmitter {
             const gapDetection = this.detectGaps(inputBuffer, timeSinceLastFrame);
             if (gapDetection.length > 0) {
                 // Process detected gaps
-                outputBuffer = this.processDetectedGaps(inputBuffer, gapDetection);
+                outputBuffer = await this.processDetectedGaps(inputBuffer, gapDetection);
             }
             // Update voice learning if we have good audio
             if (this.isVoiceActivity(inputBuffer)) {
                 this.updateVoiceLearning(inputBuffer);
+                // Update ML voice fingerprinting if available
+                if (this.mlInitialized && this.voiceFingerprintingService) {
+                    const identification = this.voiceFingerprintingService.processAudio(inputBuffer.data);
+                    if (identification && identification.voiceProfile) {
+                        this.voiceProfile = identification.voiceProfile;
+                        this.stats.currentConfidence = identification.confidence * 100;
+                    }
+                }
             }
             // Update history
             this.updateAudioHistory(inputBuffer);
@@ -190,11 +308,11 @@ class PacketLossDetection extends events_1.EventEmitter {
     /**
      * Process detected gaps and attempt recovery
      */
-    processDetectedGaps(inputBuffer, gaps) {
+    async processDetectedGaps(inputBuffer, gaps) {
         let outputData = new Float32Array(inputBuffer.data);
         for (const gap of gaps) {
             if (gap.gapLengthMs <= this.config.maxGapFill) {
-                const recovery = this.recoverGap(gap, inputBuffer);
+                const recovery = await this.recoverGap(gap, inputBuffer);
                 if (recovery.success) {
                     // Insert recovered audio
                     if (gap.gapStart < outputData.length && gap.gapEnd <= outputData.length) {
@@ -228,7 +346,7 @@ class PacketLossDetection extends events_1.EventEmitter {
     /**
      * Attempt to recover a detected gap
      */
-    recoverGap(gap, buffer) {
+    async recoverGap(gap, buffer) {
         const startTime = performance.now();
         let result = {
             success: false,
@@ -238,8 +356,12 @@ class PacketLossDetection extends events_1.EventEmitter {
             processingTime: 0
         };
         // Choose recovery method based on gap length and available data
-        if (this.voiceProfile && gap.gapLengthMs <= 200 && this.config.predictionModel !== 'simple') {
-            // Try AI prediction for short gaps with voice model
+        if (this.shouldUseMLPrediction(gap)) {
+            // Try ML-powered prediction for appropriate gaps
+            result = await this.mlPredictiveRecovery(gap, buffer);
+        }
+        else if (this.voiceProfile && gap.gapLengthMs <= 200 && this.config.predictionModel !== 'simple') {
+            // Try simple AI prediction for short gaps with voice model
             result = this.predictiveRecovery(gap, buffer);
         }
         else if (gap.gapLengthMs <= 100 && this.audioHistory.length > 0) {
@@ -256,6 +378,141 @@ class PacketLossDetection extends events_1.EventEmitter {
         }
         result.processingTime = performance.now() - startTime;
         return result;
+    }
+    /**
+     * Determine if ML prediction should be used for this gap
+     */
+    shouldUseMLPrediction(gap) {
+        return this.mlInitialized &&
+            this.config.predictionModel !== 'simple' &&
+            this.voicePredictionModel &&
+            gap.gapLengthMs <= this.config.maxGapFill &&
+            gap.gapLengthMs >= 50 && // Worth using ML for gaps >= 50ms
+            gap.confidence >= 0.5; // Only for confident gap detections
+    }
+    /**
+     * ML-powered predictive recovery using neural network
+     */
+    async mlPredictiveRecovery(gap, buffer) {
+        if (!this.voicePredictionModel) {
+            // Fallback to simple prediction
+            return this.predictiveRecovery(gap, buffer);
+        }
+        try {
+            const startTime = performance.now();
+            // Prepare context audio for ML model
+            const contextSize = Math.min(1024, gap.gapStart); // Use up to 1024 samples of context
+            const contextAudio = this.getContextForML(gap.gapStart, contextSize, buffer);
+            if (!contextAudio || contextAudio.length < 256) {
+                // Insufficient context, fallback to simple method
+                return this.predictiveRecovery(gap, buffer);
+            }
+            // Extract voice features from context
+            const voiceFeatures = this.voicePredictionModel.extractFeatures(contextAudio);
+            // Create prediction input
+            const predictionInput = {
+                contextAudio: contextAudio,
+                voiceFeatures: voiceFeatures,
+                gapLength: gap.gapLength,
+                confidence: gap.confidence
+            };
+            // Perform ML prediction
+            const predictionOutput = await this.voicePredictionModel.predictAudio(predictionInput);
+            // Check if prediction quality is acceptable
+            if (predictionOutput.confidence >= this.config.confidenceThreshold &&
+                predictionOutput.processingTime <= (this.config.mlConfig?.maxInferenceLatency || 5)) {
+                // Apply post-processing to improve quality
+                const processedAudio = this.postProcessMLPrediction(predictionOutput.predictedAudio, contextAudio, gap);
+                const processingTime = performance.now() - startTime;
+                this.emit('ml-prediction-success', {
+                    gapLength: gap.gapLengthMs,
+                    confidence: predictionOutput.confidence,
+                    processingTime: processingTime,
+                    spectralConsistency: predictionOutput.spectralConsistency,
+                    temporalConsistency: predictionOutput.temporalConsistency
+                });
+                return {
+                    success: true,
+                    method: 'prediction',
+                    confidence: predictionOutput.confidence,
+                    filledSamples: processedAudio,
+                    processingTime: processingTime
+                };
+            }
+            else {
+                // ML prediction not confident enough, fallback
+                console.log(`ML prediction confidence too low (${predictionOutput.confidence}), falling back`);
+                return this.predictiveRecovery(gap, buffer);
+            }
+        }
+        catch (error) {
+            console.error('ML prediction failed:', error);
+            // Fallback to simple prediction
+            if (this.config.mlConfig?.fallbackToSimple) {
+                return this.predictiveRecovery(gap, buffer);
+            }
+            else {
+                return this.interpolationRecovery(gap, buffer);
+            }
+        }
+    }
+    /**
+     * Get context audio for ML model input
+     */
+    getContextForML(position, contextSize, buffer) {
+        if (position <= contextSize) {
+            // Need to get from audio history
+            if (this.audioHistory.length > 0) {
+                const lastBuffer = this.audioHistory[this.audioHistory.length - 1];
+                const start = Math.max(0, lastBuffer.length - contextSize);
+                return lastBuffer.slice(start);
+            }
+            return null;
+        }
+        const start = position - contextSize;
+        return buffer.data.slice(start, position);
+    }
+    /**
+     * Post-process ML prediction to improve quality and consistency
+     */
+    postProcessMLPrediction(predictedAudio, contextAudio, gap) {
+        const processed = new Float32Array(predictedAudio);
+        // Apply smoothing at boundaries to reduce artifacts
+        const fadeLength = Math.min(32, processed.length / 4);
+        // Fade in from context
+        if (contextAudio.length > 0) {
+            const contextEnd = contextAudio[contextAudio.length - 1];
+            for (let i = 0; i < fadeLength; i++) {
+                const ratio = i / fadeLength;
+                const smoothed = contextEnd * (1 - ratio) + processed[i] * ratio;
+                processed[i] = processed[i] * 0.7 + smoothed * 0.3; // Blend with original
+            }
+        }
+        // Fade out to next audio (if available)
+        const afterContext = this.getContextAfter(gap.gapEnd, fadeLength, { data: new Float32Array(), sampleRate: this.sampleRate, channels: 1, frameCount: 0, timestamp: 0 });
+        if (afterContext && afterContext.length > 0) {
+            const nextStart = afterContext[0];
+            for (let i = 0; i < fadeLength; i++) {
+                const idx = processed.length - fadeLength + i;
+                if (idx >= 0 && idx < processed.length) {
+                    const ratio = i / fadeLength;
+                    const smoothed = processed[idx] * (1 - ratio) + nextStart * ratio;
+                    processed[idx] = processed[idx] * 0.7 + smoothed * 0.3;
+                }
+            }
+        }
+        // Apply gentle low-pass filtering to reduce artifacts
+        this.applyLowPassFilter(processed, 0.8);
+        // Normalize energy to match context
+        const contextEnergy = this.calculateEnergy(contextAudio);
+        const predictedEnergy = this.calculateEnergy(processed);
+        if (predictedEnergy > 0 && contextEnergy > 0) {
+            const energyRatio = Math.min(2.0, contextEnergy / predictedEnergy);
+            for (let i = 0; i < processed.length; i++) {
+                processed[i] *= energyRatio * 0.9; // Slightly reduce to be conservative
+            }
+        }
+        return processed;
     }
     /**
      * AI-powered predictive recovery using voice profile

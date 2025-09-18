@@ -7,6 +7,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.StreamingTranscriptionService = void 0;
 const events_1 = require("events");
+const LanguageDetectionService_1 = require("./LanguageDetectionService");
 class StreamingTranscriptionService extends events_1.EventEmitter {
     constructor(config = {}) {
         super();
@@ -20,6 +21,9 @@ class StreamingTranscriptionService extends events_1.EventEmitter {
         this.bufferIdCounter = 0;
         this.vadWindow = new Float32Array(1024); // VAD analysis window
         this.vadWindowIndex = 0;
+        this.languageDetectionService = null;
+        this.detectedLanguage = 'unknown';
+        this.languageConfidence = 0;
         // Performance monitoring
         this.processingTimes = [];
         this.maxProcessingTimes = 50; // Keep last 50 processing times
@@ -65,8 +69,57 @@ class StreamingTranscriptionService extends events_1.EventEmitter {
             wordBoundaryAccuracy: 0
         };
         this.sessionStartTime = Date.now();
+        // Initialize language detection service if auto-detection is enabled
+        if (this.config.language === 'auto') {
+            this.initializeLanguageDetection();
+        }
         // Start processing loop
         this.startProcessingLoop();
+    }
+    /**
+     * Initialize language detection service
+     */
+    initializeLanguageDetection() {
+        this.languageDetectionService = new LanguageDetectionService_1.LanguageDetectionService({
+            enabled: true,
+            analysisWindowDuration: this.config.streamingBufferDuration,
+            fallbackLanguage: 'en'
+        });
+        // Set up language detection event handlers
+        this.languageDetectionService.on('language-detected', (result) => {
+            this.handleLanguageDetection(result);
+        });
+        this.languageDetectionService.on('language-mismatch', (mismatch) => {
+            this.emit('language-mismatch', mismatch);
+        });
+        this.languageDetectionService.on('error', (error) => {
+            console.error('Streaming language detection error:', error);
+        });
+        this.languageDetectionService.on('stats-updated', (stats) => {
+            this.emit('language-stats', stats);
+        });
+    }
+    /**
+     * Handle language detection result
+     */
+    handleLanguageDetection(result) {
+        const previousLanguage = this.detectedLanguage;
+        this.detectedLanguage = result.language;
+        this.languageConfidence = result.confidence;
+        // Update stats
+        this.stats.languageDetected = result.language;
+        // Emit language detection event
+        this.emit('language-detected', result);
+        // If language changed, log it
+        if (previousLanguage !== 'unknown' && previousLanguage !== result.language) {
+            console.log(`Streaming language changed from ${previousLanguage} to ${result.language} (confidence: ${result.confidence.toFixed(2)})`);
+            this.emit('language-changed', {
+                previous: previousLanguage,
+                current: result.language,
+                confidence: result.confidence
+            });
+        }
+        console.log(`Streaming language detected: ${result.language} (confidence: ${result.confidence.toFixed(2)}, method: ${result.detectionMethod})`);
     }
     /**
      * Initialize the streaming Whisper model
@@ -76,6 +129,10 @@ class StreamingTranscriptionService extends events_1.EventEmitter {
             return;
         try {
             console.log(`Initializing streaming Whisper ${this.config.model} transcription service...`);
+            // Initialize language detection service if needed
+            if (this.languageDetectionService) {
+                await this.languageDetectionService.initialize();
+            }
             // For now, we'll simulate model loading since actual Whisper loading
             // requires a browser environment with WebAssembly support
             // In production, this would load the actual Whisper model:
@@ -101,6 +158,10 @@ class StreamingTranscriptionService extends events_1.EventEmitter {
             return;
         }
         try {
+            // Process audio for language detection if service is available
+            if (this.languageDetectionService) {
+                await this.languageDetectionService.processAudioBuffer(audioBuffer);
+            }
             // Perform voice activity detection
             const vadResult = this.performVoiceActivityDetection(audioBuffer.data);
             // Update VAD window for continuous analysis
@@ -399,14 +460,21 @@ class StreamingTranscriptionService extends events_1.EventEmitter {
             }
             // Update statistics
             this.updateStreamingStats(segment, processingTime, buffer);
+            // Use detected language if available, otherwise fall back to config or result
+            const detectedLanguage = this.detectedLanguage !== 'unknown' ? this.detectedLanguage :
+                (result.language || this.config.language || 'unknown');
             // Create full result
             const transcriptionResult = {
                 segments: [segment],
-                language: result.language || this.config.language || 'unknown',
-                languageConfidence: 0.85, // Slightly lower for streaming
+                language: detectedLanguage,
+                languageConfidence: this.languageConfidence > 0 ? this.languageConfidence : 0.85,
                 processingTime,
                 audioLength: buffer.duration
             };
+            // Notify language detection service about transcription result for validation
+            if (this.languageDetectionService && segment.text.trim()) {
+                await this.languageDetectionService.processTranscriptionSegment(segment);
+            }
             // Emit events
             this.emit('streaming-segment', segment);
             this.emit('streaming-result', transcriptionResult);
@@ -582,12 +650,60 @@ class StreamingTranscriptionService extends events_1.EventEmitter {
         console.log(`Low latency mode ${enabled ? 'enabled' : 'disabled'}`);
     }
     /**
+     * Get current detected language
+     */
+    getDetectedLanguage() {
+        return this.detectedLanguage;
+    }
+    /**
+     * Get language detection confidence
+     */
+    getLanguageConfidence() {
+        return this.languageConfidence;
+    }
+    /**
+     * Get language detection service
+     */
+    getLanguageDetectionService() {
+        return this.languageDetectionService;
+    }
+    /**
+     * Confirm language detection (user feedback)
+     */
+    confirmLanguageDetection(language, isCorrect) {
+        if (this.languageDetectionService) {
+            this.languageDetectionService.confirmLanguageDetection(language, isCorrect);
+        }
+    }
+    /**
+     * Enable/disable language detection
+     */
+    setLanguageDetectionEnabled(enabled) {
+        if (this.languageDetectionService) {
+            this.languageDetectionService.setEnabled(enabled);
+        }
+        else if (enabled && this.config.language === 'auto') {
+            // Initialize language detection if it wasn't enabled before
+            this.initializeLanguageDetection();
+            if (this.languageDetectionService && this.isInitialized) {
+                this.languageDetectionService.initialize().catch(error => {
+                    console.error('Failed to initialize streaming language detection service:', error);
+                });
+            }
+        }
+    }
+    /**
      * Shutdown the streaming transcription service
      */
     async shutdown() {
         console.log('Shutting down streaming transcription service...');
         // Process any remaining buffers
         await this.flushBuffers();
+        // Shutdown language detection service
+        if (this.languageDetectionService) {
+            await this.languageDetectionService.shutdown();
+            this.languageDetectionService = null;
+        }
         // Reset state
         this.streamingBuffers.clear();
         this.processingQueue.length = 0;
@@ -596,6 +712,8 @@ class StreamingTranscriptionService extends events_1.EventEmitter {
         this.stats.modelLoaded = false;
         this.stats.bufferStatus = 'empty';
         this.lastProcessedTimestamp = 0;
+        this.detectedLanguage = 'unknown';
+        this.languageConfidence = 0;
         this.emit('shutdown');
     }
 }

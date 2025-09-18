@@ -159,11 +159,11 @@ export declare class TranscriptionManager extends EventEmitter {
     /**
      * Get all speaker profiles
      */
-    getSpeakerProfiles(): import('./SpeakerIdentificationService').SpeakerProfile[];
+    getSpeakerProfiles(): any[];
     /**
      * Get speaker profile by ID
      */
-    getSpeakerProfile(speakerId: string): import('./SpeakerIdentificationService').SpeakerProfile | undefined;
+    getSpeakerProfile(speakerId: string): any | undefined;
     /**
      * Get all speaker segments
      */
@@ -172,6 +172,22 @@ export declare class TranscriptionManager extends EventEmitter {
      * Clear all speaker data
      */
     clearSpeakers(): void;
+    /**
+     * Get current detected language
+     */
+    getDetectedLanguage(): string;
+    /**
+     * Get language detection confidence
+     */
+    getLanguageConfidence(): number;
+    /**
+     * Confirm language detection (user feedback)
+     */
+    confirmLanguageDetection(language: string, isCorrect: boolean): void;
+    /**
+     * Enable/disable language detection
+     */
+    setLanguageDetectionEnabled(enabled: boolean): void;
     /**
      * Update speaker identification configuration
      */

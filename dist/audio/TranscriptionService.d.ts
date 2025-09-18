@@ -5,6 +5,7 @@
  */
 import { EventEmitter } from 'events';
 import { TranscriptionConfig, TranscriptionResult, TranscriptionSegment, TranscriptionStats, AudioBuffer } from './types';
+import { LanguageDetectionService } from './LanguageDetectionService';
 export interface TranscriptionEvent {
     type: 'segment' | 'result' | 'error' | 'stats';
     data: TranscriptionSegment | TranscriptionResult | Error | TranscriptionStats;
@@ -19,7 +20,18 @@ export declare class TranscriptionService extends EventEmitter {
     private stats;
     private segmentCounter;
     private sessionStartTime;
+    private languageDetectionService;
+    private detectedLanguage;
+    private languageConfidence;
     constructor(config?: Partial<TranscriptionConfig>);
+    /**
+     * Initialize language detection service
+     */
+    private initializeLanguageDetection;
+    /**
+     * Handle language detection result
+     */
+    private handleLanguageDetection;
     /**
      * Initialize the Whisper model
      */
@@ -81,6 +93,26 @@ export declare class TranscriptionService extends EventEmitter {
      * Clear the audio buffer
      */
     clearBuffer(): void;
+    /**
+     * Get current detected language
+     */
+    getDetectedLanguage(): string;
+    /**
+     * Get language detection confidence
+     */
+    getLanguageConfidence(): number;
+    /**
+     * Get language detection service
+     */
+    getLanguageDetectionService(): LanguageDetectionService | null;
+    /**
+     * Confirm language detection (user feedback)
+     */
+    confirmLanguageDetection(language: string, isCorrect: boolean): void;
+    /**
+     * Enable/disable language detection
+     */
+    setLanguageDetectionEnabled(enabled: boolean): void;
     /**
      * Shutdown the transcription service
      */

@@ -218,7 +218,7 @@ export class PacketLossDetection extends EventEmitter {
       console.error('Failed to initialize ML components:', error);
       this.mlInitialized = false;
 
-      if (mlConfig?.fallbackToSimple) {
+      if (this.config.mlConfig?.fallbackToSimple) {
         console.log('Falling back to simple prediction model');
         this.config.predictionModel = 'simple';
       }
@@ -508,7 +508,7 @@ export class PacketLossDetection extends EventEmitter {
   private shouldUseMLPrediction(gap: GapDetectionResult): boolean {
     return this.mlInitialized &&
            this.config.predictionModel !== 'simple' &&
-           this.voicePredictionModel &&
+           this.voicePredictionModel !== null &&
            gap.gapLengthMs <= this.config.maxGapFill &&
            gap.gapLengthMs >= 50 && // Worth using ML for gaps >= 50ms
            gap.confidence >= 0.5; // Only for confident gap detections

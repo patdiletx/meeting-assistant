@@ -5,6 +5,7 @@
  */
 import { EventEmitter } from 'events';
 import { TranscriptionConfig, TranscriptionStats, AudioBuffer } from './types';
+import { LanguageDetectionService } from './LanguageDetectionService';
 export interface StreamingTranscriptionConfig extends TranscriptionConfig {
     streamingBufferDuration: number;
     overlapDuration: number;
@@ -54,9 +55,20 @@ export declare class StreamingTranscriptionService extends EventEmitter {
     private bufferIdCounter;
     private vadWindow;
     private vadWindowIndex;
+    private languageDetectionService;
+    private detectedLanguage;
+    private languageConfidence;
     private processingTimes;
     private maxProcessingTimes;
     constructor(config?: Partial<StreamingTranscriptionConfig>);
+    /**
+     * Initialize language detection service
+     */
+    private initializeLanguageDetection;
+    /**
+     * Handle language detection result
+     */
+    private handleLanguageDetection;
     /**
      * Initialize the streaming Whisper model
      */
@@ -173,6 +185,26 @@ export declare class StreamingTranscriptionService extends EventEmitter {
      * Enable/disable low latency mode
      */
     setLowLatencyMode(enabled: boolean): void;
+    /**
+     * Get current detected language
+     */
+    getDetectedLanguage(): string;
+    /**
+     * Get language detection confidence
+     */
+    getLanguageConfidence(): number;
+    /**
+     * Get language detection service
+     */
+    getLanguageDetectionService(): LanguageDetectionService | null;
+    /**
+     * Confirm language detection (user feedback)
+     */
+    confirmLanguageDetection(language: string, isCorrect: boolean): void;
+    /**
+     * Enable/disable language detection
+     */
+    setLanguageDetectionEnabled(enabled: boolean): void;
     /**
      * Shutdown the streaming transcription service
      */

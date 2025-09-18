@@ -24,6 +24,14 @@ interface EnhancementSettings {
         detectionThreshold: number;
         maxGapFill: number;
         predictionModel: 'simple' | 'neural' | 'adaptive';
+        mlConfig: {
+            modelType: 'lstm' | 'gru' | 'transformer' | 'rnn';
+            enableVoiceAdaptation: boolean;
+            maxInferenceLatency: number;
+            fallbackToSimple: boolean;
+            enableContinuousLearning: boolean;
+            confidenceThreshold: number;
+        };
     };
 }
 interface SettingsPanelProps {

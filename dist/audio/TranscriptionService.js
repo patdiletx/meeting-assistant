@@ -7,6 +7,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TranscriptionService = void 0;
 const events_1 = require("events");
+const LanguageDetectionService_1 = require("./LanguageDetectionService");
 class TranscriptionService extends events_1.EventEmitter {
     constructor(config = {}) {
         super();
@@ -16,9 +17,13 @@ class TranscriptionService extends events_1.EventEmitter {
         this.isInitialized = false;
         this.isProcessing = false;
         this.segmentCounter = 0;
+        this.languageDetectionService = null;
+        this.detectedLanguage = 'unknown';
+        this.languageConfidence = 0;
         this.config = {
             enabled: true,
             model: 'base',
+            language: 'auto', // Enable auto-detection by default
             bufferDuration: 3000, // 3 seconds default
             realTimeTranscription: true,
             confidence: 0.5,
@@ -37,6 +42,56 @@ class TranscriptionService extends events_1.EventEmitter {
             bufferStatus: 'empty'
         };
         this.sessionStartTime = Date.now();
+        // Initialize language detection service if auto-detection is enabled
+        if (this.config.language === 'auto') {
+            this.initializeLanguageDetection();
+        }
+    }
+    /**
+     * Initialize language detection service
+     */
+    initializeLanguageDetection() {
+        this.languageDetectionService = new LanguageDetectionService_1.LanguageDetectionService({
+            enabled: true,
+            analysisWindowDuration: this.config.bufferDuration,
+            fallbackLanguage: 'en'
+        });
+        // Set up language detection event handlers
+        this.languageDetectionService.on('language-detected', (result) => {
+            this.handleLanguageDetection(result);
+        });
+        this.languageDetectionService.on('language-mismatch', (mismatch) => {
+            this.emit('language-mismatch', mismatch);
+        });
+        this.languageDetectionService.on('error', (error) => {
+            console.error('Language detection error:', error);
+            // Don't propagate language detection errors as they're not critical
+        });
+        this.languageDetectionService.on('stats-updated', (stats) => {
+            this.emit('language-stats', stats);
+        });
+    }
+    /**
+     * Handle language detection result
+     */
+    handleLanguageDetection(result) {
+        const previousLanguage = this.detectedLanguage;
+        this.detectedLanguage = result.language;
+        this.languageConfidence = result.confidence;
+        // Update stats
+        this.stats.languageDetected = result.language;
+        // Emit language detection event
+        this.emit('language-detected', result);
+        // If language changed, log it
+        if (previousLanguage !== 'unknown' && previousLanguage !== result.language) {
+            console.log(`Language changed from ${previousLanguage} to ${result.language} (confidence: ${result.confidence.toFixed(2)})`);
+            this.emit('language-changed', {
+                previous: previousLanguage,
+                current: result.language,
+                confidence: result.confidence
+            });
+        }
+        console.log(`Language detected: ${result.language} (confidence: ${result.confidence.toFixed(2)}, method: ${result.detectionMethod})`);
     }
     /**
      * Initialize the Whisper model
@@ -46,6 +101,10 @@ class TranscriptionService extends events_1.EventEmitter {
             return;
         try {
             console.log(`Initializing Whisper ${this.config.model} transcription service...`);
+            // Initialize language detection service if needed
+            if (this.languageDetectionService) {
+                await this.languageDetectionService.initialize();
+            }
             // For now, we'll simulate model loading since actual Whisper loading
             // requires a browser environment with WebAssembly support
             // In production, this would load the actual Whisper model:
@@ -67,10 +126,18 @@ class TranscriptionService extends events_1.EventEmitter {
      * Process incoming audio buffer for transcription
      */
     async processAudioBuffer(audioBuffer) {
-        if (!this.config.enabled || !this.isInitialized || !this.pipeline) {
+        if (!this.config.enabled || !this.isInitialized) {
             return;
         }
         try {
+            // Process audio for language detection if service is available
+            if (this.languageDetectionService) {
+                await this.languageDetectionService.processAudioBuffer(audioBuffer);
+            }
+            // Skip transcription processing if pipeline isn't loaded (simulation mode)
+            if (!this.pipeline) {
+                // In simulation mode, we still want to process buffers
+            }
             // Add audio data to buffer
             this.audioBuffer.push(audioBuffer.data);
             this.bufferDuration += (audioBuffer.frameCount / audioBuffer.sampleRate) * 1000;
@@ -166,14 +233,21 @@ class TranscriptionService extends events_1.EventEmitter {
             }
             // Update statistics
             this.updateStats(segment, processingTime);
+            // Use detected language if available, otherwise fall back to config or result
+            const detectedLanguage = this.detectedLanguage !== 'unknown' ? this.detectedLanguage :
+                (result.language || this.config.language || 'unknown');
             // Create full result
             const transcriptionResult = {
                 segments: [segment],
-                language: result.language || this.config.language || 'unknown',
-                languageConfidence: 0.9, // Placeholder - Xenova doesn't provide this directly
+                language: detectedLanguage,
+                languageConfidence: this.languageConfidence > 0 ? this.languageConfidence : 0.9,
                 processingTime,
                 audioLength: this.bufferDuration
             };
+            // Notify language detection service about transcription result for validation
+            if (this.languageDetectionService && segment.text.trim()) {
+                await this.languageDetectionService.processTranscriptionSegment(segment);
+            }
             // Emit events
             this.emit('segment', segment);
             this.emit('result', transcriptionResult);
@@ -336,12 +410,60 @@ class TranscriptionService extends events_1.EventEmitter {
         this.emitStats();
     }
     /**
+     * Get current detected language
+     */
+    getDetectedLanguage() {
+        return this.detectedLanguage;
+    }
+    /**
+     * Get language detection confidence
+     */
+    getLanguageConfidence() {
+        return this.languageConfidence;
+    }
+    /**
+     * Get language detection service
+     */
+    getLanguageDetectionService() {
+        return this.languageDetectionService;
+    }
+    /**
+     * Confirm language detection (user feedback)
+     */
+    confirmLanguageDetection(language, isCorrect) {
+        if (this.languageDetectionService) {
+            this.languageDetectionService.confirmLanguageDetection(language, isCorrect);
+        }
+    }
+    /**
+     * Enable/disable language detection
+     */
+    setLanguageDetectionEnabled(enabled) {
+        if (this.languageDetectionService) {
+            this.languageDetectionService.setEnabled(enabled);
+        }
+        else if (enabled && this.config.language === 'auto') {
+            // Initialize language detection if it wasn't enabled before
+            this.initializeLanguageDetection();
+            if (this.languageDetectionService && this.isInitialized) {
+                this.languageDetectionService.initialize().catch(error => {
+                    console.error('Failed to initialize language detection service:', error);
+                });
+            }
+        }
+    }
+    /**
      * Shutdown the transcription service
      */
     async shutdown() {
         console.log('Shutting down transcription service...');
         // Process any remaining buffer
         await this.flushBuffer();
+        // Shutdown language detection service
+        if (this.languageDetectionService) {
+            await this.languageDetectionService.shutdown();
+            this.languageDetectionService = null;
+        }
         // Reset state
         this.audioBuffer = [];
         this.bufferDuration = 0;
@@ -350,6 +472,8 @@ class TranscriptionService extends events_1.EventEmitter {
         this.pipeline = null;
         this.stats.modelLoaded = false;
         this.stats.bufferStatus = 'empty';
+        this.detectedLanguage = 'unknown';
+        this.languageConfidence = 0;
         this.emit('shutdown');
     }
 }

@@ -361,3 +361,54 @@ export interface StreamingTranscriptionStats extends TranscriptionStats {
     wordBoundaryAccuracy: number;
 }
 export type TranscriptionMode = 'batch' | 'streaming' | 'hybrid';
+export interface LanguageDetectionConfig {
+    enabled: boolean;
+    detectionThreshold: number;
+    analysisWindowDuration: number;
+    minAnalysisSamples: number;
+    supportedLanguages: string[];
+    fallbackLanguage: string;
+    adaptiveDetection: boolean;
+    confidenceBoostFactor: number;
+    historyWeight: number;
+}
+export interface LanguageDetectionResult {
+    language: string;
+    confidence: number;
+    alternativeLanguages: LanguageAlternative[];
+    detectionMethod: 'spectral' | 'phonetic' | 'hybrid' | 'historical';
+    audioFeatures: AudioLanguageFeatures;
+    processingTime: number;
+    sampleCount: number;
+}
+export interface LanguageAlternative {
+    language: string;
+    confidence: number;
+    score: number;
+}
+export interface AudioLanguageFeatures {
+    spectralCentroid: number;
+    formantFrequencies: number[];
+    fundamentalFrequency: number;
+    rhythmPattern: number[];
+    phonemeDistribution: Map<string, number>;
+    energyDistribution: number[];
+    speechRate: number;
+}
+export interface LanguageStats {
+    totalDetections: number;
+    correctDetections: number;
+    accuracyRate: number;
+    averageConfidence: number;
+    languageDistribution: Map<string, number>;
+    averageProcessingTime: number;
+    adaptationProgress: number;
+    isAdapting: boolean;
+}
+export interface LanguageAdaptationData {
+    language: string;
+    voiceCharacteristics: VoiceProfile;
+    confirmationCount: number;
+    lastConfirmed: number;
+    adaptationScore: number;
+}

@@ -19,6 +19,14 @@ export interface PacketLossRecoveryConfig {
     voiceCharacteristics?: VoiceProfile;
     adaptationRate: number;
     confidenceThreshold: number;
+    mlConfig?: {
+        modelType: 'lstm' | 'gru' | 'transformer' | 'rnn';
+        enableVoiceAdaptation: boolean;
+        maxInferenceLatency: number;
+        fallbackToSimple: boolean;
+        enableContinuousLearning: boolean;
+        modelPath?: string;
+    };
 }
 export interface VoiceProfile {
     fundamentalFreq: number;
@@ -60,6 +68,10 @@ export declare class PacketLossDetection extends EventEmitter {
     private voiceProfile;
     private sampleRate;
     private isActive;
+    private voicePredictionModel;
+    private voiceFingerprintingService;
+    private neuralInferenceEngine;
+    private mlInitialized;
     private audioHistory;
     private energyHistory;
     private silenceThreshold;
@@ -76,6 +88,14 @@ export declare class PacketLossDetection extends EventEmitter {
     private processingTimes;
     constructor(sampleRate: number, config?: Partial<PacketLossRecoveryConfig>);
     /**
+     * Initialize ML components for neural packet loss recovery
+     */
+    private initializeMLComponents;
+    /**
+     * Load model weights from file or URL
+     */
+    private loadModelWeights;
+    /**
      * Start packet loss detection
      */
     start(): void;
@@ -86,7 +106,7 @@ export declare class PacketLossDetection extends EventEmitter {
     /**
      * Process incoming audio buffer and detect/recover packet loss
      */
-    processAudioBuffer(inputBuffer: AudioBuffer): AudioBuffer;
+    processAudioBuffer(inputBuffer: AudioBuffer): Promise<AudioBuffer>;
     /**
      * Detect gaps in audio stream
      */
@@ -103,6 +123,22 @@ export declare class PacketLossDetection extends EventEmitter {
      * Attempt to recover a detected gap
      */
     private recoverGap;
+    /**
+     * Determine if ML prediction should be used for this gap
+     */
+    private shouldUseMLPrediction;
+    /**
+     * ML-powered predictive recovery using neural network
+     */
+    private mlPredictiveRecovery;
+    /**
+     * Get context audio for ML model input
+     */
+    private getContextForML;
+    /**
+     * Post-process ML prediction to improve quality and consistency
+     */
+    private postProcessMLPrediction;
     /**
      * AI-powered predictive recovery using voice profile
      */
