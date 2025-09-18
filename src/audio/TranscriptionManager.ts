@@ -17,6 +17,7 @@ import { TranscriptionService } from './TranscriptionService';
 import { StreamingTranscriptionService, StreamingTranscriptionConfig, StreamingTranscriptionStats } from './StreamingTranscriptionService';
 import { SpeakerIdentificationService, SpeakerIdentificationConfig, SpeakerStats, SpeakerSegment } from './SpeakerIdentificationService';
 import { MeetingSessionDetector, MeetingSessionConfig, MeetingSession, MeetingDetectionStats } from './MeetingSessionDetector';
+import { ActionItemExtractor, ActionItemExtractionConfig, ActionItem, ActionItemStats, ActionItemExtractionResult } from './ActionItemExtractor';
 
 export type TranscriptionMode = 'batch' | 'streaming' | 'hybrid';
 
@@ -26,8 +27,10 @@ export interface TranscriptionManagerConfig {
   streamingConfig?: Partial<StreamingTranscriptionConfig>;
   speakerIdentificationConfig?: Partial<SpeakerIdentificationConfig>;
   meetingSessionConfig?: Partial<MeetingSessionConfig>;
+  actionItemExtractionConfig?: Partial<ActionItemExtractionConfig>;
   enableSpeakerIdentification?: boolean;
   enableMeetingDetection?: boolean;
+  enableActionItemExtraction?: boolean;
   hybridConfig?: {
     useStreamingForRealtime: boolean;
     useBatchForAccuracy: boolean;
@@ -42,6 +45,7 @@ export interface UnifiedTranscriptionStats extends TranscriptionStats {
   batchStats?: TranscriptionStats;
   speakerStats?: SpeakerStats;
   meetingStats?: MeetingDetectionStats;
+  actionItemStats?: ActionItemStats;
   hybridStats?: {
     streamingSegments: number;
     batchSegments: number;
@@ -56,10 +60,12 @@ export class TranscriptionManager extends EventEmitter {
   private streamingService: StreamingTranscriptionService | null = null;
   private speakerService: SpeakerIdentificationService | null = null;
   private meetingDetector: MeetingSessionDetector | null = null;
+  private actionItemExtractor: ActionItemExtractor | null = null;
   private currentMode: TranscriptionMode;
   private isInitialized = false;
   private segments: TranscriptionSegment[] = [];
   private speakerSegments: SpeakerSegment[] = [];
+  private actionItems: ActionItem[] = [];
   private unifiedStats: UnifiedTranscriptionStats;
 
   constructor(config: TranscriptionManagerConfig) {
@@ -69,6 +75,7 @@ export class TranscriptionManager extends EventEmitter {
       mode: 'streaming',
       enableSpeakerIdentification: false,
       enableMeetingDetection: false,
+      enableActionItemExtraction: false,
       hybridConfig: {
         useStreamingForRealtime: true,
         useBatchForAccuracy: true,
@@ -118,6 +125,11 @@ export class TranscriptionManager extends EventEmitter {
       if (this.config.enableMeetingDetection) {
         this.meetingDetector = new MeetingSessionDetector(this.config.meetingSessionConfig);
         this.setupMeetingDetectorEvents();
+      }
+
+      if (this.config.enableActionItemExtraction) {
+        this.actionItemExtractor = new ActionItemExtractor(this.config.actionItemExtractionConfig);
+        this.setupActionItemExtractorEvents();
       }
 
     } catch (error) {
@@ -275,6 +287,55 @@ export class TranscriptionManager extends EventEmitter {
   }
 
   /**
+   * Set up action item extractor event handlers
+   */
+  private setupActionItemExtractorEvents(): void {
+    if (!this.actionItemExtractor) return;
+
+    this.actionItemExtractor.on('action-items-extracted', (result) => {
+      this.actionItems.push(...result.actionItems);
+      this.emit('action-items-extracted', result);
+    });
+
+    this.actionItemExtractor.on('action-item-detected', (event) => {
+      this.emit('action-item-detected', event);
+    });
+
+    this.actionItemExtractor.on('action-item-updated', (actionItem) => {
+      this.emit('action-item-updated', actionItem);
+    });
+
+    this.actionItemExtractor.on('action-item-assigned', (actionItem) => {
+      this.emit('action-item-assigned', actionItem);
+    });
+
+    this.actionItemExtractor.on('stats-updated', (stats) => {
+      this.updateUnifiedStats('actionItem', stats);
+    });
+
+    this.actionItemExtractor.on('config-updated', (config) => {
+      this.emit('action-item-config-updated', config);
+    });
+
+    this.actionItemExtractor.on('enabled-changed', (enabled) => {
+      this.emit('action-item-enabled-changed', enabled);
+    });
+
+    this.actionItemExtractor.on('action-items-cleared', () => {
+      this.actionItems = [];
+      this.emit('action-items-cleared');
+    });
+
+    this.actionItemExtractor.on('feedback-received', (feedback) => {
+      this.emit('action-item-feedback-received', feedback);
+    });
+
+    this.actionItemExtractor.on('shutdown', () => {
+      this.emit('action-item-extractor-shutdown');
+    });
+  }
+
+  /**
    * Handle speaker segment
    */
   private handleSpeakerSegment(segment: SpeakerSegment): void {
@@ -338,6 +399,11 @@ export class TranscriptionManager extends EventEmitter {
     if (this.meetingDetector && this.config.enableMeetingDetection) {
       this.meetingDetector.processTranscriptionSegment(segment);
     }
+
+    // Feed to action item extractor
+    if (this.actionItemExtractor && this.config.enableActionItemExtraction) {
+      this.actionItemExtractor.processTranscriptionSegment(segment);
+    }
   }
 
   /**
@@ -383,7 +449,7 @@ export class TranscriptionManager extends EventEmitter {
   /**
    * Update unified statistics
    */
-  private updateUnifiedStats(source: 'batch' | 'streaming' | 'speaker' | 'meeting', stats: TranscriptionStats | StreamingTranscriptionStats | SpeakerStats | MeetingDetectionStats): void {
+  private updateUnifiedStats(source: 'batch' | 'streaming' | 'speaker' | 'meeting' | 'actionItem', stats: TranscriptionStats | StreamingTranscriptionStats | SpeakerStats | MeetingDetectionStats | ActionItemStats): void {
     if (source === 'batch') {
       this.unifiedStats.batchStats = stats as TranscriptionStats;
     } else if (source === 'streaming') {
@@ -392,6 +458,8 @@ export class TranscriptionManager extends EventEmitter {
       this.unifiedStats.speakerStats = stats as SpeakerStats;
     } else if (source === 'meeting') {
       this.unifiedStats.meetingStats = stats as MeetingDetectionStats;
+    } else if (source === 'actionItem') {
+      this.unifiedStats.actionItemStats = stats as ActionItemStats;
     }
 
     // Update unified stats based on current mode
@@ -886,6 +954,122 @@ export class TranscriptionManager extends EventEmitter {
   }
 
   /**
+   * Enable/disable action item extraction
+   */
+  setActionItemExtractionEnabled(enabled: boolean): void {
+    this.config.enableActionItemExtraction = enabled;
+
+    if (enabled && !this.actionItemExtractor) {
+      // Initialize action item extractor if not already created
+      this.actionItemExtractor = new ActionItemExtractor(this.config.actionItemExtractionConfig);
+      this.setupActionItemExtractorEvents();
+    } else if (this.actionItemExtractor) {
+      this.actionItemExtractor.setEnabled(enabled);
+    }
+
+    console.log(`Action item extraction ${enabled ? 'enabled' : 'disabled'}`);
+  }
+
+  /**
+   * Check if action item extraction is enabled
+   */
+  isActionItemExtractionEnabled(): boolean {
+    return this.config.enableActionItemExtraction || false;
+  }
+
+  /**
+   * Get all action items
+   */
+  getAllActionItems(): ActionItem[] {
+    return this.actionItemExtractor ? this.actionItemExtractor.getAllActionItems() : [];
+  }
+
+  /**
+   * Get action items for a specific session
+   */
+  getActionItemsForSession(sessionId: string): ActionItem[] {
+    return this.actionItemExtractor ? this.actionItemExtractor.getActionItemsForSession(sessionId) : [];
+  }
+
+  /**
+   * Get action items by status
+   */
+  getActionItemsByStatus(status: ActionItem['status']): ActionItem[] {
+    return this.actionItemExtractor ? this.actionItemExtractor.getActionItemsByStatus(status) : [];
+  }
+
+  /**
+   * Get action items by priority
+   */
+  getActionItemsByPriority(priority: ActionItem['priority']): ActionItem[] {
+    return this.actionItemExtractor ? this.actionItemExtractor.getActionItemsByPriority(priority) : [];
+  }
+
+  /**
+   * Get action items assigned to person
+   */
+  getActionItemsForPerson(personId: string): ActionItem[] {
+    return this.actionItemExtractor ? this.actionItemExtractor.getActionItemsForPerson(personId) : [];
+  }
+
+  /**
+   * Update action item status
+   */
+  updateActionItemStatus(actionItemId: string, status: ActionItem['status']): boolean {
+    return this.actionItemExtractor ? this.actionItemExtractor.updateActionItemStatus(actionItemId, status) : false;
+  }
+
+  /**
+   * Assign action item to person
+   */
+  assignActionItem(actionItemId: string, assignedTo: string): boolean {
+    return this.actionItemExtractor ? this.actionItemExtractor.assignActionItem(actionItemId, assignedTo) : false;
+  }
+
+  /**
+   * Process meeting session for action item extraction
+   */
+  extractActionItemsFromSession(session: MeetingSession): ActionItemExtractionResult | null {
+    return this.actionItemExtractor ? this.actionItemExtractor.processMeetingSession(session) : null;
+  }
+
+  /**
+   * Get action item extraction statistics
+   */
+  getActionItemStats(): ActionItemStats | null {
+    return this.actionItemExtractor ? this.actionItemExtractor.getStats() : null;
+  }
+
+  /**
+   * Update action item extraction configuration
+   */
+  updateActionItemConfig(config: Partial<ActionItemExtractionConfig>): void {
+    if (this.actionItemExtractor) {
+      this.actionItemExtractor.updateConfig(config);
+    }
+    this.config.actionItemExtractionConfig = { ...this.config.actionItemExtractionConfig, ...config };
+  }
+
+  /**
+   * Clear all action items
+   */
+  clearActionItems(): void {
+    if (this.actionItemExtractor) {
+      this.actionItemExtractor.clearActionItems();
+    }
+    this.actionItems = [];
+  }
+
+  /**
+   * Provide feedback on action item extraction accuracy
+   */
+  provideActionItemFeedback(actionItemId: string, isCorrect: boolean): void {
+    if (this.actionItemExtractor) {
+      this.actionItemExtractor.provideFeedback(actionItemId, isCorrect);
+    }
+  }
+
+  /**
    * Shutdown the transcription manager
    */
   async shutdown(): Promise<void> {
@@ -909,10 +1093,15 @@ export class TranscriptionManager extends EventEmitter {
       this.meetingDetector.shutdown();
     }
 
+    if (this.actionItemExtractor) {
+      this.actionItemExtractor.shutdown();
+    }
+
     await Promise.all(promises);
 
     this.segments = [];
     this.speakerSegments = [];
+    this.actionItems = [];
     this.isInitialized = false;
     this.unifiedStats.modelLoaded = false;
 
