@@ -666,6 +666,55 @@ export class TranscriptionManager extends EventEmitter {
   }
 
   /**
+   * Get current detected language
+   */
+  getDetectedLanguage(): string {
+    if (this.config.mode === 'streaming' && this.streamingService) {
+      return this.streamingService.getDetectedLanguage();
+    } else if (this.batchService) {
+      return this.batchService.getDetectedLanguage();
+    }
+    return 'unknown';
+  }
+
+  /**
+   * Get language detection confidence
+   */
+  getLanguageConfidence(): number {
+    if (this.config.mode === 'streaming' && this.streamingService) {
+      return this.streamingService.getLanguageConfidence();
+    } else if (this.batchService) {
+      return this.batchService.getLanguageConfidence();
+    }
+    return 0;
+  }
+
+  /**
+   * Confirm language detection (user feedback)
+   */
+  confirmLanguageDetection(language: string, isCorrect: boolean): void {
+    if (this.batchService) {
+      this.batchService.confirmLanguageDetection(language, isCorrect);
+    }
+    if (this.streamingService) {
+      this.streamingService.confirmLanguageDetection(language, isCorrect);
+    }
+  }
+
+  /**
+   * Enable/disable language detection
+   */
+  setLanguageDetectionEnabled(enabled: boolean): void {
+    if (this.batchService) {
+      this.batchService.setLanguageDetectionEnabled(enabled);
+    }
+    if (this.streamingService) {
+      this.streamingService.setLanguageDetectionEnabled(enabled);
+    }
+    console.log(`Language detection ${enabled ? 'enabled' : 'disabled'} for transcription manager`);
+  }
+
+  /**
    * Update speaker identification configuration
    */
   updateSpeakerConfig(config: Partial<SpeakerIdentificationConfig>): void {

@@ -429,3 +429,62 @@ export interface StreamingTranscriptionStats extends TranscriptionStats {
 }
 
 export type TranscriptionMode = 'batch' | 'streaming' | 'hybrid';
+
+// Language Detection Types (AI-004)
+
+export interface LanguageDetectionConfig {
+  enabled: boolean;
+  detectionThreshold: number; // Minimum confidence required (0.0-1.0)
+  analysisWindowDuration: number; // ms - audio buffer duration for analysis (default: 3000ms)
+  minAnalysisSamples: number; // Minimum audio samples before detection
+  supportedLanguages: string[]; // List of supported language codes
+  fallbackLanguage: string; // Default language if detection fails
+  adaptiveDetection: boolean; // Learn from user corrections
+  confidenceBoostFactor: number; // Factor to boost confidence for familiar languages
+  historyWeight: number; // Weight given to previously detected languages (0.0-1.0)
+}
+
+export interface LanguageDetectionResult {
+  language: string; // ISO 639-1 language code (e.g., 'en', 'es', 'fr')
+  confidence: number; // Detection confidence (0.0-1.0)
+  alternativeLanguages: LanguageAlternative[]; // Other possible languages
+  detectionMethod: 'spectral' | 'phonetic' | 'hybrid' | 'historical';
+  audioFeatures: AudioLanguageFeatures;
+  processingTime: number; // ms taken for detection
+  sampleCount: number; // Number of audio samples analyzed
+}
+
+export interface LanguageAlternative {
+  language: string;
+  confidence: number;
+  score: number; // Raw detection score
+}
+
+export interface AudioLanguageFeatures {
+  spectralCentroid: number; // Hz - center frequency of speech
+  formantFrequencies: number[]; // Hz - detected formant frequencies
+  fundamentalFrequency: number; // Hz - detected F0
+  rhythmPattern: number[]; // Temporal rhythm characteristics
+  phonemeDistribution: Map<string, number>; // Detected phoneme patterns
+  energyDistribution: number[]; // Energy distribution across frequency bands
+  speechRate: number; // Estimated syllables per second
+}
+
+export interface LanguageStats {
+  totalDetections: number;
+  correctDetections: number; // Based on user feedback
+  accuracyRate: number; // Percentage (0-100)
+  averageConfidence: number;
+  languageDistribution: Map<string, number>; // Language usage statistics
+  averageProcessingTime: number; // ms
+  adaptationProgress: number; // Learning progress (0-100)
+  isAdapting: boolean;
+}
+
+export interface LanguageAdaptationData {
+  language: string;
+  voiceCharacteristics: VoiceProfile;
+  confirmationCount: number;
+  lastConfirmed: number; // Timestamp
+  adaptationScore: number; // 0.0-1.0
+}
