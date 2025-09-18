@@ -16,6 +16,7 @@ import {
 import { TranscriptionService } from './TranscriptionService';
 import { StreamingTranscriptionService, StreamingTranscriptionConfig, StreamingTranscriptionStats } from './StreamingTranscriptionService';
 import { SpeakerIdentificationService, SpeakerIdentificationConfig, SpeakerStats, SpeakerSegment } from './SpeakerIdentificationService';
+import { MeetingSessionDetector, MeetingSessionConfig, MeetingSession, MeetingDetectionStats } from './MeetingSessionDetector';
 
 export type TranscriptionMode = 'batch' | 'streaming' | 'hybrid';
 
@@ -24,7 +25,9 @@ export interface TranscriptionManagerConfig {
   batchConfig?: Partial<TranscriptionConfig>;
   streamingConfig?: Partial<StreamingTranscriptionConfig>;
   speakerIdentificationConfig?: Partial<SpeakerIdentificationConfig>;
+  meetingSessionConfig?: Partial<MeetingSessionConfig>;
   enableSpeakerIdentification?: boolean;
+  enableMeetingDetection?: boolean;
   hybridConfig?: {
     useStreamingForRealtime: boolean;
     useBatchForAccuracy: boolean;
@@ -38,6 +41,7 @@ export interface UnifiedTranscriptionStats extends TranscriptionStats {
   streamingStats?: StreamingTranscriptionStats;
   batchStats?: TranscriptionStats;
   speakerStats?: SpeakerStats;
+  meetingStats?: MeetingDetectionStats;
   hybridStats?: {
     streamingSegments: number;
     batchSegments: number;
@@ -51,6 +55,7 @@ export class TranscriptionManager extends EventEmitter {
   private batchService: TranscriptionService | null = null;
   private streamingService: StreamingTranscriptionService | null = null;
   private speakerService: SpeakerIdentificationService | null = null;
+  private meetingDetector: MeetingSessionDetector | null = null;
   private currentMode: TranscriptionMode;
   private isInitialized = false;
   private segments: TranscriptionSegment[] = [];
@@ -63,6 +68,7 @@ export class TranscriptionManager extends EventEmitter {
     this.config = {
       mode: 'streaming',
       enableSpeakerIdentification: false,
+      enableMeetingDetection: false,
       hybridConfig: {
         useStreamingForRealtime: true,
         useBatchForAccuracy: true,
@@ -107,6 +113,11 @@ export class TranscriptionManager extends EventEmitter {
       if (this.config.enableSpeakerIdentification) {
         this.speakerService = new SpeakerIdentificationService(this.config.speakerIdentificationConfig);
         this.setupSpeakerServiceEvents();
+      }
+
+      if (this.config.enableMeetingDetection) {
+        this.meetingDetector = new MeetingSessionDetector(this.config.meetingSessionConfig);
+        this.setupMeetingDetectorEvents();
       }
 
     } catch (error) {
@@ -225,6 +236,45 @@ export class TranscriptionManager extends EventEmitter {
   }
 
   /**
+   * Set up meeting session detector event handlers
+   */
+  private setupMeetingDetectorEvents(): void {
+    if (!this.meetingDetector) return;
+
+    this.meetingDetector.on('meeting-session-starting', (session) => {
+      this.emit('meeting-session-starting', session);
+    });
+
+    this.meetingDetector.on('meeting-session-started', (session) => {
+      this.emit('meeting-session-started', session);
+    });
+
+    this.meetingDetector.on('meeting-session-updated', (session) => {
+      this.emit('meeting-session-updated', session);
+    });
+
+    this.meetingDetector.on('meeting-session-ended', (session) => {
+      this.emit('meeting-session-ended', session);
+    });
+
+    this.meetingDetector.on('meeting-session-cancelled', (event) => {
+      this.emit('meeting-session-cancelled', event);
+    });
+
+    this.meetingDetector.on('stats-updated', (stats) => {
+      this.updateUnifiedStats('meeting', stats);
+    });
+
+    this.meetingDetector.on('error', (error) => {
+      this.emit('error', error);
+    });
+
+    this.meetingDetector.on('shutdown', () => {
+      this.emit('meeting-detector-shutdown');
+    });
+  }
+
+  /**
    * Handle speaker segment
    */
   private handleSpeakerSegment(segment: SpeakerSegment): void {
@@ -233,6 +283,11 @@ export class TranscriptionManager extends EventEmitter {
     // Limit stored segments
     if (this.speakerSegments.length > 1000) {
       this.speakerSegments = this.speakerSegments.slice(-500);
+    }
+
+    // Feed to meeting detector
+    if (this.meetingDetector && this.config.enableMeetingDetection) {
+      this.meetingDetector.processSpeakerSegment(segment);
     }
 
     this.emit('speaker-segment', segment);
@@ -277,6 +332,11 @@ export class TranscriptionManager extends EventEmitter {
       this.speakerService.processTranscriptionSegment(segment).catch(error => {
         console.error('Error processing transcription segment for speaker identification:', error);
       });
+    }
+
+    // Feed to meeting detector
+    if (this.meetingDetector && this.config.enableMeetingDetection) {
+      this.meetingDetector.processTranscriptionSegment(segment);
     }
   }
 
@@ -323,13 +383,15 @@ export class TranscriptionManager extends EventEmitter {
   /**
    * Update unified statistics
    */
-  private updateUnifiedStats(source: 'batch' | 'streaming' | 'speaker', stats: TranscriptionStats | StreamingTranscriptionStats | SpeakerStats): void {
+  private updateUnifiedStats(source: 'batch' | 'streaming' | 'speaker' | 'meeting', stats: TranscriptionStats | StreamingTranscriptionStats | SpeakerStats | MeetingDetectionStats): void {
     if (source === 'batch') {
       this.unifiedStats.batchStats = stats as TranscriptionStats;
     } else if (source === 'streaming') {
       this.unifiedStats.streamingStats = stats as StreamingTranscriptionStats;
     } else if (source === 'speaker') {
       this.unifiedStats.speakerStats = stats as SpeakerStats;
+    } else if (source === 'meeting') {
+      this.unifiedStats.meetingStats = stats as MeetingDetectionStats;
     }
 
     // Update unified stats based on current mode
@@ -448,6 +510,14 @@ export class TranscriptionManager extends EventEmitter {
 
       if (this.speakerService && this.config.enableSpeakerIdentification) {
         promises.push(this.speakerService.processAudioBuffer(audioBuffer));
+      }
+
+      // Feed audio activity to meeting detector
+      if (this.meetingDetector && this.config.enableMeetingDetection) {
+        // Simple voice activity detection for meeting detector
+        const energy = this.calculateAudioEnergy(audioBuffer.data);
+        const hasVoice = energy > 0.001; // Simple threshold
+        this.meetingDetector.processAudioActivity(hasVoice, energy);
       }
 
       await Promise.all(promises);
@@ -725,6 +795,97 @@ export class TranscriptionManager extends EventEmitter {
   }
 
   /**
+   * Enable/disable meeting session detection
+   */
+  setMeetingDetectionEnabled(enabled: boolean): void {
+    this.config.enableMeetingDetection = enabled;
+
+    if (enabled && !this.meetingDetector) {
+      // Initialize meeting detector if not already created
+      this.meetingDetector = new MeetingSessionDetector(this.config.meetingSessionConfig);
+      this.setupMeetingDetectorEvents();
+    } else if (this.meetingDetector) {
+      this.meetingDetector.setEnabled(enabled);
+    }
+
+    console.log(`Meeting session detection ${enabled ? 'enabled' : 'disabled'}`);
+  }
+
+  /**
+   * Check if meeting detection is enabled
+   */
+  isMeetingDetectionEnabled(): boolean {
+    return this.config.enableMeetingDetection || false;
+  }
+
+  /**
+   * Get current meeting session
+   */
+  getCurrentMeetingSession(): MeetingSession | null {
+    return this.meetingDetector ? this.meetingDetector.getCurrentSession() : null;
+  }
+
+  /**
+   * Get all completed meeting sessions
+   */
+  getCompletedMeetingSessions(): MeetingSession[] {
+    return this.meetingDetector ? this.meetingDetector.getCompletedSessions() : [];
+  }
+
+  /**
+   * Get meeting detection statistics
+   */
+  getMeetingDetectionStats(): MeetingDetectionStats | null {
+    return this.meetingDetector ? this.meetingDetector.getStats() : null;
+  }
+
+  /**
+   * Force end current meeting session
+   */
+  forceEndMeetingSession(): void {
+    if (this.meetingDetector) {
+      this.meetingDetector.forceEndSession();
+    }
+  }
+
+  /**
+   * Clear all meeting session data
+   */
+  clearMeetingSessions(): void {
+    if (this.meetingDetector) {
+      this.meetingDetector.clearSessions();
+    }
+  }
+
+  /**
+   * Update meeting detection configuration
+   */
+  updateMeetingConfig(config: Partial<MeetingSessionConfig>): void {
+    if (this.meetingDetector) {
+      this.meetingDetector.updateConfig(config);
+    }
+    this.config.meetingSessionConfig = { ...this.config.meetingSessionConfig, ...config };
+  }
+
+  /**
+   * Check if currently in a meeting
+   */
+  isInMeeting(): boolean {
+    return this.meetingDetector ? this.meetingDetector.isInMeeting() : false;
+  }
+
+  /**
+   * Calculate audio energy for voice activity detection
+   */
+  private calculateAudioEnergy(audioData: Float32Array): number {
+    let energy = 0;
+    for (let i = 0; i < audioData.length; i++) {
+      energy += audioData[i] * audioData[i];
+    }
+    return energy / audioData.length;
+  }
+
+  /**
    * Shutdown the transcription manager
    */
   async shutdown(): Promise<void> {
@@ -742,6 +903,10 @@ export class TranscriptionManager extends EventEmitter {
 
     if (this.speakerService) {
       promises.push(this.speakerService.shutdown());
+    }
+
+    if (this.meetingDetector) {
+      this.meetingDetector.shutdown();
     }
 
     await Promise.all(promises);
