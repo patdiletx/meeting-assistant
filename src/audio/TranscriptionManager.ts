@@ -18,6 +18,7 @@ import { StreamingTranscriptionService, StreamingTranscriptionConfig, StreamingT
 import { SpeakerIdentificationService, SpeakerIdentificationConfig, SpeakerStats, SpeakerSegment } from './SpeakerIdentificationService';
 import { MeetingSessionDetector, MeetingSessionConfig, MeetingSession, MeetingDetectionStats } from './MeetingSessionDetector';
 import { ActionItemExtractor, ActionItemExtractionConfig, ActionItem, ActionItemStats, ActionItemExtractionResult } from './ActionItemExtractor';
+import { MeetingSummaryService, MeetingSummaryConfig, MeetingSummary, MeetingSummaryStats, SummaryGenerationOptions } from './MeetingSummaryService';
 
 export type TranscriptionMode = 'batch' | 'streaming' | 'hybrid';
 
@@ -28,9 +29,11 @@ export interface TranscriptionManagerConfig {
   speakerIdentificationConfig?: Partial<SpeakerIdentificationConfig>;
   meetingSessionConfig?: Partial<MeetingSessionConfig>;
   actionItemExtractionConfig?: Partial<ActionItemExtractionConfig>;
+  meetingSummaryConfig?: Partial<MeetingSummaryConfig>;
   enableSpeakerIdentification?: boolean;
   enableMeetingDetection?: boolean;
   enableActionItemExtraction?: boolean;
+  enableMeetingSummary?: boolean;
   hybridConfig?: {
     useStreamingForRealtime: boolean;
     useBatchForAccuracy: boolean;
@@ -46,6 +49,7 @@ export interface UnifiedTranscriptionStats extends TranscriptionStats {
   speakerStats?: SpeakerStats;
   meetingStats?: MeetingDetectionStats;
   actionItemStats?: ActionItemStats;
+  summaryStats?: MeetingSummaryStats;
   hybridStats?: {
     streamingSegments: number;
     batchSegments: number;
@@ -61,11 +65,13 @@ export class TranscriptionManager extends EventEmitter {
   private speakerService: SpeakerIdentificationService | null = null;
   private meetingDetector: MeetingSessionDetector | null = null;
   private actionItemExtractor: ActionItemExtractor | null = null;
+  private summaryService: MeetingSummaryService | null = null;
   private currentMode: TranscriptionMode;
   private isInitialized = false;
   private segments: TranscriptionSegment[] = [];
   private speakerSegments: SpeakerSegment[] = [];
   private actionItems: ActionItem[] = [];
+  private summaries: MeetingSummary[] = [];
   private unifiedStats: UnifiedTranscriptionStats;
 
   constructor(config: TranscriptionManagerConfig) {
@@ -76,6 +82,7 @@ export class TranscriptionManager extends EventEmitter {
       enableSpeakerIdentification: false,
       enableMeetingDetection: false,
       enableActionItemExtraction: false,
+      enableMeetingSummary: false,
       hybridConfig: {
         useStreamingForRealtime: true,
         useBatchForAccuracy: true,
@@ -130,6 +137,11 @@ export class TranscriptionManager extends EventEmitter {
       if (this.config.enableActionItemExtraction) {
         this.actionItemExtractor = new ActionItemExtractor(this.config.actionItemExtractionConfig);
         this.setupActionItemExtractorEvents();
+      }
+
+      if (this.config.enableMeetingSummary) {
+        this.summaryService = new MeetingSummaryService(this.config.meetingSummaryConfig);
+        this.setupSummaryServiceEvents();
       }
 
     } catch (error) {
@@ -267,6 +279,14 @@ export class TranscriptionManager extends EventEmitter {
 
     this.meetingDetector.on('meeting-session-ended', (session) => {
       this.emit('meeting-session-ended', session);
+
+      // Auto-generate summary if summary service is enabled
+      if (this.summaryService && this.config.enableMeetingSummary) {
+        this.generateSummaryForSession(session).catch(error => {
+          console.error('Error auto-generating summary:', error);
+          this.emit('error', error);
+        });
+      }
     });
 
     this.meetingDetector.on('meeting-session-cancelled', (event) => {
@@ -332,6 +352,47 @@ export class TranscriptionManager extends EventEmitter {
 
     this.actionItemExtractor.on('shutdown', () => {
       this.emit('action-item-extractor-shutdown');
+    });
+  }
+
+  /**
+   * Set up meeting summary service event handlers
+   */
+  private setupSummaryServiceEvents(): void {
+    if (!this.summaryService) return;
+
+    this.summaryService.on('summary-generated', (summary) => {
+      this.summaries.push(summary);
+      this.emit('summary-generated', summary);
+    });
+
+    this.summaryService.on('stats-updated', (stats) => {
+      this.updateUnifiedStats('summary', stats);
+    });
+
+    this.summaryService.on('config-updated', (config) => {
+      this.emit('summary-config-updated', config);
+    });
+
+    this.summaryService.on('enabled-changed', (enabled) => {
+      this.emit('summary-enabled-changed', enabled);
+    });
+
+    this.summaryService.on('summaries-cleared', () => {
+      this.summaries = [];
+      this.emit('summaries-cleared');
+    });
+
+    this.summaryService.on('feedback-received', (feedback) => {
+      this.emit('summary-feedback-received', feedback);
+    });
+
+    this.summaryService.on('error', (error) => {
+      this.emit('error', error);
+    });
+
+    this.summaryService.on('shutdown', () => {
+      this.emit('summary-service-shutdown');
     });
   }
 
@@ -449,7 +510,7 @@ export class TranscriptionManager extends EventEmitter {
   /**
    * Update unified statistics
    */
-  private updateUnifiedStats(source: 'batch' | 'streaming' | 'speaker' | 'meeting' | 'actionItem', stats: TranscriptionStats | StreamingTranscriptionStats | SpeakerStats | MeetingDetectionStats | ActionItemStats): void {
+  private updateUnifiedStats(source: 'batch' | 'streaming' | 'speaker' | 'meeting' | 'actionItem' | 'summary', stats: TranscriptionStats | StreamingTranscriptionStats | SpeakerStats | MeetingDetectionStats | ActionItemStats | MeetingSummaryStats): void {
     if (source === 'batch') {
       this.unifiedStats.batchStats = stats as TranscriptionStats;
     } else if (source === 'streaming') {
@@ -460,6 +521,8 @@ export class TranscriptionManager extends EventEmitter {
       this.unifiedStats.meetingStats = stats as MeetingDetectionStats;
     } else if (source === 'actionItem') {
       this.unifiedStats.actionItemStats = stats as ActionItemStats;
+    } else if (source === 'summary') {
+      this.unifiedStats.summaryStats = stats as MeetingSummaryStats;
     }
 
     // Update unified stats based on current mode
@@ -1070,6 +1133,160 @@ export class TranscriptionManager extends EventEmitter {
   }
 
   /**
+   * Generate summary for a completed meeting session
+   */
+  async generateSummaryForSession(session: MeetingSession, options?: SummaryGenerationOptions): Promise<MeetingSummary | null> {
+    if (!this.summaryService || !this.config.enableMeetingSummary) {
+      console.warn('Summary service not available or disabled');
+      return null;
+    }
+
+    try {
+      // Get action items for this session
+      const sessionActionItems = this.actionItems.filter(item => item.sessionId === session.id);
+
+      // Get speaker segments for this session
+      const sessionSpeakerSegments = this.speakerSegments.filter(segment =>
+        segment.timestamp >= session.startTime &&
+        segment.timestamp <= (session.endTime || Date.now())
+      );
+
+      console.log(`Generating summary for session ${session.id}...`);
+      const summary = await this.summaryService.generateSummary(
+        session,
+        sessionActionItems,
+        sessionSpeakerSegments,
+        options
+      );
+
+      console.log(`Summary generated successfully: ${summary.id}`);
+      return summary;
+
+    } catch (error) {
+      console.error('Error generating summary for session:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Enable/disable meeting summary generation
+   */
+  setMeetingSummaryEnabled(enabled: boolean): void {
+    this.config.enableMeetingSummary = enabled;
+
+    if (enabled && !this.summaryService) {
+      // Initialize summary service if not already created
+      this.summaryService = new MeetingSummaryService(this.config.meetingSummaryConfig);
+      this.setupSummaryServiceEvents();
+    } else if (this.summaryService) {
+      this.summaryService.setEnabled(enabled);
+    }
+
+    console.log(`Meeting summary generation ${enabled ? 'enabled' : 'disabled'}`);
+  }
+
+  /**
+   * Check if meeting summary generation is enabled
+   */
+  isMeetingSummaryEnabled(): boolean {
+    return this.config.enableMeetingSummary || false;
+  }
+
+  /**
+   * Get all meeting summaries
+   */
+  getAllMeetingSummaries(): MeetingSummary[] {
+    return [...this.summaries];
+  }
+
+  /**
+   * Get summaries for a specific session
+   */
+  getMeetingSummariesForSession(sessionId: string): MeetingSummary[] {
+    return this.summaries.filter(summary => summary.sessionId === sessionId);
+  }
+
+  /**
+   * Get recent meeting summaries
+   */
+  getRecentMeetingSummaries(limit: number = 10): MeetingSummary[] {
+    return this.summaries
+      .sort((a, b) => b.generatedAt - a.generatedAt)
+      .slice(0, limit);
+  }
+
+  /**
+   * Get meeting summary by ID
+   */
+  getMeetingSummary(summaryId: string): MeetingSummary | undefined {
+    return this.summaries.find(summary => summary.id === summaryId);
+  }
+
+  /**
+   * Delete meeting summary
+   */
+  deleteMeetingSummary(summaryId: string): boolean {
+    const index = this.summaries.findIndex(summary => summary.id === summaryId);
+    if (index !== -1) {
+      this.summaries.splice(index, 1);
+      this.emit('summary-deleted', summaryId);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Export meeting summary
+   */
+  exportMeetingSummary(summaryId: string, format: 'text' | 'json'): string {
+    if (!this.summaryService) {
+      throw new Error('Summary service not available');
+    }
+
+    if (format === 'text') {
+      return this.summaryService.exportSummaryToText(summaryId);
+    } else {
+      return this.summaryService.exportSummaryToJSON(summaryId);
+    }
+  }
+
+  /**
+   * Get meeting summary statistics
+   */
+  getMeetingSummaryStats(): MeetingSummaryStats | null {
+    return this.summaryService ? this.summaryService.getStats() : null;
+  }
+
+  /**
+   * Update meeting summary configuration
+   */
+  updateMeetingSummaryConfig(config: Partial<MeetingSummaryConfig>): void {
+    if (this.summaryService) {
+      this.summaryService.updateConfig(config);
+    }
+    this.config.meetingSummaryConfig = { ...this.config.meetingSummaryConfig, ...config };
+  }
+
+  /**
+   * Clear all meeting summaries
+   */
+  clearMeetingSummaries(): void {
+    if (this.summaryService) {
+      this.summaryService.clearSummaries();
+    }
+    this.summaries = [];
+  }
+
+  /**
+   * Provide feedback on meeting summary quality
+   */
+  provideMeetingSummaryFeedback(summaryId: string, rating: number, feedback?: string): void {
+    if (this.summaryService) {
+      this.summaryService.provideFeedback(summaryId, rating, feedback);
+    }
+  }
+
+  /**
    * Shutdown the transcription manager
    */
   async shutdown(): Promise<void> {
@@ -1097,11 +1314,16 @@ export class TranscriptionManager extends EventEmitter {
       this.actionItemExtractor.shutdown();
     }
 
+    if (this.summaryService) {
+      this.summaryService.shutdown();
+    }
+
     await Promise.all(promises);
 
     this.segments = [];
     this.speakerSegments = [];
     this.actionItems = [];
+    this.summaries = [];
     this.isInitialized = false;
     this.unifiedStats.modelLoaded = false;
 
