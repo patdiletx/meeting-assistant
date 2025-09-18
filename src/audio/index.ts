@@ -23,6 +23,12 @@ export { TranscriptionManager } from './TranscriptionManager';
 export { NoiseProfiler } from './adaptive/NoiseProfiler';
 export { AdaptiveNoiseReduction } from './adaptive/AdaptiveNoiseReduction';
 
+// Voice learning system (AI-007)
+export { VoiceCharacteristicsLearner } from './learning/VoiceCharacteristicsLearner';
+export { PersonalizedProfileManager } from './learning/PersonalizedProfileManager';
+export { VoiceFeatureExtractor } from './learning/VoiceFeatureExtractor';
+export { VoiceLearningIntegration } from './learning/VoiceLearningIntegration';
+
 // Configuration managers
 export { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
 export { EchoCancellationConfigManager } from './config/EchoCancellationConfig';
