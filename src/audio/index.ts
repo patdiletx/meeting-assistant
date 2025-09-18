@@ -29,6 +29,9 @@ export { PersonalizedProfileManager } from './learning/PersonalizedProfileManage
 export { VoiceFeatureExtractor } from './learning/VoiceFeatureExtractor';
 export { VoiceLearningIntegration } from './learning/VoiceLearningIntegration';
 
+// Audio anomaly detection (AI-008)
+export { AudioAnomalyDetector } from './AudioAnomalyDetector';
+
 // Configuration managers
 export { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
 export { EchoCancellationConfigManager } from './config/EchoCancellationConfig';

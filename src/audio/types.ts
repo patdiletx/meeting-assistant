@@ -54,7 +54,8 @@ export enum AudioProblem {
   PACKET_LOSS = 'packet_loss',
   ECHO_DETECTED = 'echo',
   DISTORTION = 'distortion',
-  DEVICE_DISCONNECTED = 'device_disconnected'
+  DEVICE_DISCONNECTED = 'device_disconnected',
+  AUDIO_ANOMALY = 'audio_anomaly'
 }
 
 export interface ProblemDetectionResult {
@@ -487,4 +488,105 @@ export interface LanguageAdaptationData {
   confirmationCount: number;
   lastConfirmed: number; // Timestamp
   adaptationScore: number; // 0.0-1.0
+}
+
+// Audio Anomaly Detection Types (AI-008)
+
+export interface AudioAnomalyDetectionConfig {
+  enabled: boolean;
+  sensitivity: 'low' | 'medium' | 'high' | 'adaptive';
+  detectionMethods: AnomalyDetectionMethod[];
+  adaptiveThreshold: boolean;
+  learningRate: number; // 0.0-1.0 for adaptive algorithms
+  baselineWindow: number; // ms for establishing normal patterns
+  anomalyThreshold: number; // 0.0-1.0 statistical threshold
+  falsePositiveReduction: boolean;
+  contextualAnalysis: boolean; // Consider surrounding audio context
+}
+
+export interface AnomalyDetectionMethod {
+  type: 'statistical' | 'spectral' | 'temporal' | 'ml' | 'pattern';
+  enabled: boolean;
+  weight: number; // 0.0-1.0 contribution to overall anomaly score
+  config: any; // Method-specific configuration
+}
+
+export enum AudioAnomalyType {
+  SUDDEN_VOLUME_CHANGE = 'sudden_volume_change',
+  FREQUENCY_ANOMALY = 'frequency_anomaly',
+  TEMPORAL_DISRUPTION = 'temporal_disruption',
+  SPECTRAL_ABNORMALITY = 'spectral_abnormality',
+  PATTERN_BREAK = 'pattern_break',
+  DEVICE_MALFUNCTION = 'device_malfunction',
+  INTERFERENCE_DETECTED = 'interference_detected',
+  FEEDBACK_LOOP = 'feedback_loop',
+  AUDIO_DROPOUT = 'audio_dropout',
+  UNUSUAL_NOISE = 'unusual_noise'
+}
+
+export interface AnomalyDetectionResult {
+  anomalyType: AudioAnomalyType;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  confidence: number; // 0.0-1.0
+  timestamp: number;
+  duration?: number; // ms - how long the anomaly lasted
+  description: string;
+  affectedFrequencyRange?: [number, number]; // Hz range if applicable
+  suggestedAction?: string;
+  canAutoResolve: boolean;
+  metadata: AnomalyMetadata;
+}
+
+export interface AnomalyMetadata {
+  detectionMethod: string;
+  baselineDeviation: number; // How much it deviates from baseline
+  affectedChannels: number[]; // Which audio channels are affected
+  contextualFactors: string[]; // Environmental or situational context
+  relatedAnomalies: string[]; // IDs of related anomalies
+  audioFeatures: {
+    rmsLevel: number;
+    peakLevel: number;
+    spectralCentroid: number;
+    spectralSpread: number;
+    zeroCrossingRate: number;
+    spectralEntropy: number;
+  };
+}
+
+export interface AnomalyDetectionStats {
+  totalAnomaliesDetected: number;
+  anomaliesByType: Map<AudioAnomalyType, number>;
+  falsePositiveRate: number; // 0.0-1.0 estimated false positive rate
+  detectionLatency: number; // ms - time to detect anomaly
+  resolutionSuccessRate: number; // % of anomalies successfully resolved
+  adaptationProgress: number; // 0-100% learning progress
+  baselineStability: number; // 0-100% how stable the baseline is
+  isLearning: boolean;
+  lastAnomalyDetected: number; // Timestamp
+  averageConfidence: number;
+}
+
+export interface AnomalyBaseline {
+  rmsLevelBaseline: {
+    mean: number;
+    standardDeviation: number;
+    range: [number, number];
+  };
+  spectralBaseline: {
+    centroidMean: number;
+    centroidStdDev: number;
+    spreadMean: number;
+    spreadStdDev: number;
+    entropyMean: number;
+    entropyStdDev: number;
+  };
+  temporalBaseline: {
+    zcr: number;
+    zcrStdDev: number;
+    energyVariation: number;
+    rhythmPattern: number[];
+  };
+  lastUpdated: number; // Timestamp
+  sampleCount: number; // Number of samples used to build baseline
+  isStable: boolean; // Whether baseline is reliable for detection
 }

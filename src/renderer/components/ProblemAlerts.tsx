@@ -36,6 +36,7 @@ const ProblemAlerts: React.FC<ProblemAlertsProps> = ({
       case AudioProblem.ECHO_DETECTED: return '🔄';
       case AudioProblem.DISTORTION: return '📻';
       case AudioProblem.DEVICE_DISCONNECTED: return '🔌';
+      case AudioProblem.AUDIO_ANOMALY: return '🚨';
       default: return '⚠️';
     }
   };
@@ -50,6 +51,7 @@ const ProblemAlerts: React.FC<ProblemAlertsProps> = ({
       case AudioProblem.ECHO_DETECTED: return 'Echo Detected';
       case AudioProblem.DISTORTION: return 'Audio Distortion';
       case AudioProblem.DEVICE_DISCONNECTED: return 'Device Disconnected';
+      case AudioProblem.AUDIO_ANOMALY: return 'Audio Anomaly Detected';
       default: return 'Audio Issue';
     }
   };
