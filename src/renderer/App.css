@@ -655,6 +655,77 @@
   text-align: right;
 }
 
+/* ML Configuration Section */
+.ml-config-section {
+  margin-top: 20px;
+  padding: 15px;
+  background: rgba(102, 126, 234, 0.05);
+  border-left: 3px solid #667eea;
+  border-radius: 4px;
+}
+
+.ml-config-section h5 {
+  margin: 0 0 15px 0;
+  color: #667eea;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.setting-row small {
+  display: block;
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+  line-height: 1.3;
+}
+
+.setting-row .toggle-label {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.setting-row .toggle-label input[type="checkbox"] {
+  margin-right: 8px;
+  transform: scale(1.1);
+}
+
+/* Enhanced styling for ML settings */
+.ml-config-section .setting-row {
+  margin-bottom: 18px;
+}
+
+.ml-config-section .setting-row:last-child {
+  margin-bottom: 0;
+}
+
+.ml-config-section select {
+  background: rgba(102, 126, 234, 0.1);
+  border: 1px solid rgba(102, 126, 234, 0.2);
+  color: #333;
+}
+
+.ml-config-section input[type="range"] {
+  background: rgba(102, 126, 234, 0.1);
+}
+
+.ml-config-section input[type="range"]::-webkit-slider-thumb {
+  background: #667eea;
+}
+
+.ml-config-section input[type="range"]::-moz-range-thumb {
+  background: #667eea;
+}
+
+/* Tooltip-style help text */
+.setting-row small::before {
+  content: "💡 ";
+  opacity: 0.7;
+}
+
 .settings-footer {
   display: flex;
   justify-content: space-between;

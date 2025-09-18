@@ -32,6 +32,14 @@ interface EnhancementSettings {
     detectionThreshold: number;
     maxGapFill: number;
     predictionModel: 'simple' | 'neural' | 'adaptive';
+    mlConfig: {
+      modelType: 'lstm' | 'gru' | 'transformer' | 'rnn';
+      enableVoiceAdaptation: boolean;
+      maxInferenceLatency: number;
+      fallbackToSimple: boolean;
+      enableContinuousLearning: boolean;
+      confidenceThreshold: number;
+    };
   };
 }
 
@@ -67,6 +75,14 @@ const defaultSettings: EnhancementSettings = {
     detectionThreshold: 50,
     maxGapFill: 500,
     predictionModel: 'adaptive',
+    mlConfig: {
+      modelType: 'gru',
+      enableVoiceAdaptation: true,
+      maxInferenceLatency: 3,
+      fallbackToSimple: true,
+      enableContinuousLearning: true,
+      confidenceThreshold: 0.7,
+    },
   },
 };
 
@@ -120,6 +136,19 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
       [category]: {
         ...prev[category],
         [setting]: value
+      }
+    }));
+  };
+
+  const updateMLSetting = (setting: string, value: any) => {
+    setSettings(prev => ({
+      ...prev,
+      packetLossRecovery: {
+        ...prev.packetLossRecovery,
+        mlConfig: {
+          ...prev.packetLossRecovery.mlConfig,
+          [setting]: value
+        }
       }
     }));
   };
@@ -340,9 +369,9 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       value={settings.packetLossRecovery.predictionModel}
                       onChange={(e) => updateSetting('packetLossRecovery', 'predictionModel', e.target.value)}
                     >
-                      <option value="simple">Simple</option>
-                      <option value="neural">Neural</option>
-                      <option value="adaptive">Adaptive</option>
+                      <option value="simple">Simple (Fast)</option>
+                      <option value="neural">Neural Network (High Quality)</option>
+                      <option value="adaptive">Adaptive (Balanced)</option>
                     </select>
                   </div>
 
@@ -358,6 +387,104 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     />
                     <span>{settings.packetLossRecovery.detectionThreshold} ms</span>
                   </div>
+
+                  <div className="setting-row">
+                    <label>Maximum Gap Fill (ms)</label>
+                    <input
+                      type="range"
+                      min="100"
+                      max="1000"
+                      step="50"
+                      value={settings.packetLossRecovery.maxGapFill}
+                      onChange={(e) => updateSetting('packetLossRecovery', 'maxGapFill', parseInt(e.target.value))}
+                    />
+                    <span>{settings.packetLossRecovery.maxGapFill} ms</span>
+                  </div>
+
+                  {/* ML Configuration - Show when neural or adaptive is selected */}
+                  {(settings.packetLossRecovery.predictionModel === 'neural' ||
+                    settings.packetLossRecovery.predictionModel === 'adaptive') && (
+                    <div className="ml-config-section">
+                      <h5>Machine Learning Configuration</h5>
+
+                      <div className="setting-row">
+                        <label>Neural Network Type</label>
+                        <select
+                          value={settings.packetLossRecovery.mlConfig.modelType}
+                          onChange={(e) => updateMLSetting('modelType', e.target.value)}
+                        >
+                          <option value="gru">GRU (Recommended)</option>
+                          <option value="lstm">LSTM (High Accuracy)</option>
+                          <option value="rnn">RNN (Fast)</option>
+                          <option value="transformer">Transformer (Experimental)</option>
+                        </select>
+                      </div>
+
+                      <div className="setting-row">
+                        <label className="toggle-label">
+                          <input
+                            type="checkbox"
+                            checked={settings.packetLossRecovery.mlConfig.enableVoiceAdaptation}
+                            onChange={(e) => updateMLSetting('enableVoiceAdaptation', e.target.checked)}
+                          />
+                          Enable Voice Adaptation
+                        </label>
+                        <small>Learn and adapt to your voice characteristics for better predictions</small>
+                      </div>
+
+                      <div className="setting-row">
+                        <label className="toggle-label">
+                          <input
+                            type="checkbox"
+                            checked={settings.packetLossRecovery.mlConfig.enableContinuousLearning}
+                            onChange={(e) => updateMLSetting('enableContinuousLearning', e.target.checked)}
+                          />
+                          Enable Continuous Learning
+                        </label>
+                        <small>Continuously improve predictions from your audio patterns</small>
+                      </div>
+
+                      <div className="setting-row">
+                        <label className="toggle-label">
+                          <input
+                            type="checkbox"
+                            checked={settings.packetLossRecovery.mlConfig.fallbackToSimple}
+                            onChange={(e) => updateMLSetting('fallbackToSimple', e.target.checked)}
+                          />
+                          Fallback to Simple Model
+                        </label>
+                        <small>Use simple prediction if ML model fails or is too slow</small>
+                      </div>
+
+                      <div className="setting-row">
+                        <label>Maximum Inference Latency (ms)</label>
+                        <input
+                          type="range"
+                          min="1"
+                          max="10"
+                          step="0.5"
+                          value={settings.packetLossRecovery.mlConfig.maxInferenceLatency}
+                          onChange={(e) => updateMLSetting('maxInferenceLatency', parseFloat(e.target.value))}
+                        />
+                        <span>{settings.packetLossRecovery.mlConfig.maxInferenceLatency} ms</span>
+                        <small>Higher values allow more complex predictions but add latency</small>
+                      </div>
+
+                      <div className="setting-row">
+                        <label>Confidence Threshold</label>
+                        <input
+                          type="range"
+                          min="0.1"
+                          max="1.0"
+                          step="0.05"
+                          value={settings.packetLossRecovery.mlConfig.confidenceThreshold}
+                          onChange={(e) => updateMLSetting('confidenceThreshold', parseFloat(e.target.value))}
+                        />
+                        <span>{(settings.packetLossRecovery.mlConfig.confidenceThreshold * 100).toFixed(0)}%</span>
+                        <small>Minimum confidence required for ML predictions</small>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
             </div>
