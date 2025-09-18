@@ -19,6 +19,10 @@ export { TranscriptionService } from './TranscriptionService';
 export { StreamingTranscriptionService } from './StreamingTranscriptionService';
 export { TranscriptionManager } from './TranscriptionManager';
 
+// Adaptive noise profiling (AI-006)
+export { NoiseProfiler } from './adaptive/NoiseProfiler';
+export { AdaptiveNoiseReduction } from './adaptive/AdaptiveNoiseReduction';
+
 // Configuration managers
 export { NoiseReductionConfigManager } from './config/NoiseReductionConfig';
 export { EchoCancellationConfigManager } from './config/EchoCancellationConfig';
