@@ -31,6 +31,8 @@ export interface SpeakerSegment {
   speakerId: string;
   startTime: number; // seconds
   endTime: number; // seconds
+  timestamp: number; // timestamp for compatibility
+  duration: number; // duration for compatibility
   confidence: number;
   text?: string; // from transcription
   voiceFeatures: VoiceFeatures;
@@ -154,11 +156,14 @@ export class SpeakerIdentificationService extends EventEmitter {
       const identification = await this.identifySpeaker(voiceFeatures, audioBuffer.timestamp);
 
       // Create speaker segment
+      const duration = (audioBuffer.frameCount / audioBuffer.sampleRate) * 1000;
       const segment: SpeakerSegment = {
         segmentId: `speaker_segment_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         speakerId: identification.speakerId,
         startTime: (audioBuffer.timestamp) / 1000,
-        endTime: (audioBuffer.timestamp + (audioBuffer.frameCount / audioBuffer.sampleRate) * 1000) / 1000,
+        endTime: (audioBuffer.timestamp + duration) / 1000,
+        timestamp: audioBuffer.timestamp,
+        duration: duration,
         confidence: identification.confidence,
         voiceFeatures
       };

@@ -64,6 +64,7 @@ export class AudioCaptureManager extends EventEmitter {
   private processorNode: ScriptProcessorNode | null = null;
   private isCapturing = false;
   private performanceMetrics: PerformanceMetrics;
+  private maxBuffers = 3; // Triple buffering
 
   // Enhanced buffer management system (AUD-003)
   private bufferManager: AudioBufferManager;

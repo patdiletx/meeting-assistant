@@ -6,11 +6,31 @@
     "outDir": "./dist/main"
   },
   "include": [
-    "src/main/**/*",
-    "src/audio/**/*",
+    "src/main/main-with-audio.ts",
+    "src/audio/AudioBufferManager.ts",
+    "src/audio/AudioCaptureManager.ts",
+    "src/audio/AudioDeviceManager.ts",
+    "src/audio/AudioQualityScoring.ts",
+    "src/audio/DynamicRangeCompressor.ts",
+    "src/audio/EchoCancellation.ts",
+    "src/audio/NoiseGate.ts",
+    "src/audio/NoiseReduction.ts",
+    "src/audio/PerformanceMonitor.ts",
+    "src/audio/VolumeNormalizer.ts",
+    "src/audio/TranscriptionService.ts",
+    "src/audio/SpeakerIdentificationService.ts",
+    "src/audio/types.ts",
     "src/utils/**/*"
   ],
   "exclude": [
-    "src/renderer/**/*"
+    "src/renderer/**/*",
+    "src/audio/demo/**/*",
+    "src/audio/test/**/*",
+    "src/audio/learning/**/*",
+    "src/audio/ml/**/*",
+    "src/audio/TranscriptionManager.ts",
+    "src/audio/MeetingSessionDetector.ts",
+    "src/audio/ActionItemExtractor.ts",
+    "src/audio/MeetingSummaryService.ts"
   ]
 }

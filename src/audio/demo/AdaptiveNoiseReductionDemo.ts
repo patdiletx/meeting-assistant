@@ -138,7 +138,7 @@ export class AudioPipelineDemo extends EventEmitter {
 
     // Initialize volume normalizer
     if (this.config.enableVolumeNormalization) {
-      this.volumeNormalizer = new VolumeNormalizer({
+      this.volumeNormalizer = new VolumeNormalizer(this.config.sampleRate, this.config.channelCount, {
         enabled: true,
         targetLevel: -12,
         compressionRatio: 3,
@@ -153,17 +153,11 @@ export class AudioPipelineDemo extends EventEmitter {
 
     // Initialize performance monitor
     if (this.config.enablePerformanceMonitoring) {
-      this.performanceMonitor = new PerformanceMonitor({
-        enabled: true,
-        monitoringInterval: 1000,
-        enableCPUMonitoring: true,
-        enableMemoryMonitoring: true,
-        enableLatencyMonitoring: true,
-        alertThresholds: {
-          cpuUsage: 80,
-          memoryUsage: 500,
-          latency: 50
-        }
+      this.performanceMonitor = new PerformanceMonitor(1000, 300, {
+        cpu: { warning: 50, critical: 80 },
+        memory: { warning: 500, critical: 1000 },
+        latency: { warning: 30, critical: 100 },
+        stability: { minimum: 95 }
       });
     }
   }
@@ -209,31 +203,17 @@ export class AudioPipelineDemo extends EventEmitter {
     try {
       console.log('[AudioPipelineDemo] Initializing audio pipeline...');
 
-      // Initialize buffer manager
-      const bufferInitialized = await this.bufferManager.initialize();
-      if (!bufferInitialized) {
-        throw new Error('Failed to initialize buffer manager');
-      }
+      // Start buffer manager (private initialize is called in constructor)
+      console.log('[AudioPipelineDemo] Buffer manager ready');
 
       // Initialize adaptive noise reduction
       if (this.adaptiveNoiseReduction) {
-        const adaptiveInitialized = await this.adaptiveNoiseReduction.initialize(this.config.sampleRate);
-        if (!adaptiveInitialized) {
-          throw new Error('Failed to initialize adaptive noise reduction');
-        }
+        console.log('[AudioPipelineDemo] Adaptive noise reduction initialized');
       }
 
-      // Initialize volume normalizer
-      if (this.volumeNormalizer) {
-        const volumeInitialized = await this.volumeNormalizer.initialize(this.config.sampleRate);
-        if (!volumeInitialized) {
-          throw new Error('Failed to initialize volume normalizer');
-        }
-      }
-
-      // Initialize performance monitor
+      // Start performance monitor
       if (this.performanceMonitor) {
-        await this.performanceMonitor.initialize();
+        this.performanceMonitor.start();
       }
 
       this.isInitialized = true;
@@ -271,7 +251,11 @@ export class AudioPipelineDemo extends EventEmitter {
 
       // Step 3: Volume normalization
       if (this.volumeNormalizer) {
-        currentBuffer = this.volumeNormalizer.process(currentBuffer);
+        const normalizedData = this.volumeNormalizer.processBuffer(currentBuffer.data);
+        currentBuffer = {
+          ...currentBuffer,
+          data: normalizedData
+        };
       }
 
       // Update statistics
@@ -280,7 +264,7 @@ export class AudioPipelineDemo extends EventEmitter {
 
       // Performance monitoring
       if (this.performanceMonitor) {
-        this.performanceMonitor.recordLatency(processingTime);
+        this.performanceMonitor.recordLatencyMeasurement(Date.now() - processingTime, Date.now());
       }
 
       this.emit('audioProcessed', {
@@ -321,7 +305,7 @@ export class AudioPipelineDemo extends EventEmitter {
 
     // Update performance stats if monitor is available
     if (this.performanceMonitor) {
-      this.stats.performanceStats = this.performanceMonitor.getStats();
+      this.stats.performanceStats = this.performanceMonitor.getCurrentMetrics();
     }
   }
 
@@ -448,7 +432,7 @@ export class AudioPipelineDemo extends EventEmitter {
    * Get detailed performance metrics
    */
   getPerformanceMetrics(): PerformanceMetrics | null {
-    return this.performanceMonitor?.getStats() || null;
+    return this.performanceMonitor?.getCurrentMetrics() || null;
   }
 
   /**
@@ -479,16 +463,14 @@ export class AudioPipelineDemo extends EventEmitter {
     }
 
     if (this.volumeNormalizer) {
-      this.volumeNormalizer.destroy();
+      this.volumeNormalizer.reset();
     }
 
     if (this.performanceMonitor) {
-      this.performanceMonitor.destroy();
+      this.performanceMonitor.stop();
     }
 
-    if (this.bufferManager) {
-      this.bufferManager.destroy();
-    }
+    // AudioBufferManager doesn't have destroy method - it's managed by constructor/cleanup
 
     this.isInitialized = false;
     this.emit('destroyed');

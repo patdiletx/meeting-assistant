@@ -341,7 +341,7 @@ const EnhancementActivityLog: React.FC<EnhancementActivityLogProps> = ({
         )}
       </div>
 
-      <style jsx>{`
+      <style>{`
         .enhancement-activity-log {
           background: var(--card-background, #f5f5f5);
           border-radius: 8px;

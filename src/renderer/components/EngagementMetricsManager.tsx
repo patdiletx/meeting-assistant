@@ -393,7 +393,7 @@ export const EngagementMetricsManager: React.FC<EngagementMetricsManagerProps> =
         onSpeakerClick={handleSpeakerClick}
       />
 
-      <style jsx>{`
+      <style>{`
         .engagement-metrics-manager {
           background: white;
           border-radius: 8px;

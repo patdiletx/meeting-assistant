@@ -197,9 +197,9 @@ export class EngagementMetricsDemo {
       await this.simulateMeetingFromScenario(scenario, startTime);
 
       // End the meeting
-      meetingSession.duration = scenario.duration;
-      meetingSession.endTime = startTime + scenario.duration;
-      meetingSession.status = 'ended';
+      (meetingSession as any).duration = scenario.duration;
+      (meetingSession as any).endTime = startTime + scenario.duration;
+      (meetingSession as any).status = 'ended';
 
       this.engagementService.endMeetingTracking(meetingSession);
 
@@ -292,6 +292,8 @@ export class EngagementMetricsDemo {
       speakerId,
       startTime,
       endTime: startTime + duration / 1000,
+      timestamp: startTime,
+      duration: duration / 1000,
       confidence,
       voiceFeatures: {
         fundamentalFrequency: 100 + Math.random() * 200,
@@ -319,10 +321,7 @@ export class EngagementMetricsDemo {
       text,
       start,
       end: start + duration / 1000,
-      confidence: 0.9,
-      language: 'en',
-      speaker: undefined,
-      timestamp: Date.now()
+      confidence: 0.9
     };
   }
 

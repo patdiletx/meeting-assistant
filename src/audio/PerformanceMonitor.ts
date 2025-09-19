@@ -92,7 +92,7 @@ export interface PerformanceThresholds {
   };
 }
 
-interface PerformanceHistory {
+export interface PerformanceHistory {
   timestamps: number[];
   cpuValues: number[];
   memoryValues: number[];

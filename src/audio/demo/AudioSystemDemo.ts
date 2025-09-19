@@ -134,9 +134,8 @@ export class AudioSystemDemo {
       const testBuffer = this.generateTestAudio(size, -20); // -20dB test signal
 
       // Procesar a través del buffer manager
-      const managedBuffer = this.bufferManager.getBuffer(size);
-      managedBuffer.set(testBuffer);
-      this.bufferManager.releaseBuffer(managedBuffer);
+      this.bufferManager.writeBuffer(testBuffer);
+      const managedBuffer = this.bufferManager.readBuffer();
 
       const stats = this.bufferManager.getStats();
       console.log(`   📊 Buffers activos: ${stats.activeBuffers}/${stats.totalBuffers}`);
@@ -350,9 +349,9 @@ export class AudioSystemDemo {
   }
 
   // Getters para acceso público
-  public get volumeNormalizer(): VolumeNormalizer { return this.volumeNormalizer; }
-  public get noiseGate(): NoiseGate { return this.noiseGate; }
-  public get bufferManager(): AudioBufferManager { return this.bufferManager; }
+  public getVolumeNormalizer(): VolumeNormalizer { return this.volumeNormalizer; }
+  public getNoiseGate(): NoiseGate { return this.noiseGate; }
+  public getBufferManager(): AudioBufferManager { return this.bufferManager; }
 }
 
 /**

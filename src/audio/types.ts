@@ -76,6 +76,17 @@ export interface AudioBuffer {
 
 export type AudioCallback = (inputBuffer: AudioBuffer, outputBuffer: AudioBuffer) => void;
 
+export interface VoiceFeatures {
+  fundamentalFrequency: number; // Hz - average F0
+  formants: number[]; // Hz array - F1, F2, F3, F4
+  spectralCentroid: number; // Hz - brightness
+  spectralRolloff: number; // Hz - spectral rolloff point
+  zeroCrossingRate: number; // rate of zero crossings
+  mfcc: Float32Array; // Mel-frequency cepstral coefficients
+  energy: number; // dBFS
+  voicingProbability: number; // 0.0-1.0 - probability of voiced speech
+}
+
 export interface DeviceHandle {
   id: string;
   platform: 'windows' | 'macos' | 'linux';

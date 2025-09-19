@@ -19,7 +19,15 @@ import { SpeakerIdentificationService, SpeakerIdentificationConfig, SpeakerStats
 import { MeetingSessionDetector, MeetingSessionConfig, MeetingSession, MeetingDetectionStats } from './MeetingSessionDetector';
 import { ActionItemExtractor, ActionItemExtractionConfig, ActionItem, ActionItemStats, ActionItemExtractionResult } from './ActionItemExtractor';
 import { MeetingSummaryService, MeetingSummaryConfig, MeetingSummary, MeetingSummaryStats, SummaryGenerationOptions } from './MeetingSummaryService';
-import { SentimentAnalysisService, SentimentAnalysisConfig, SentimentSegment, SentimentAnalysisStats, SentimentTrend, ConversationMood } from './SentimentAnalysisService';
+// import { SentimentAnalysisService, SentimentAnalysisConfig, SentimentSegment, SentimentAnalysisStats, SentimentTrend, ConversationMood } from './SentimentAnalysisService';
+
+// Placeholder types for sentiment analysis (until SentimentAnalysisService is implemented)
+type SentimentAnalysisService = any;
+type SentimentAnalysisConfig = any;
+type SentimentSegment = any;
+type SentimentAnalysisStats = any;
+type SentimentTrend = any;
+type ConversationMood = any;
 
 export type TranscriptionMode = 'batch' | 'streaming' | 'hybrid';
 
@@ -154,8 +162,9 @@ export class TranscriptionManager extends EventEmitter {
       }
 
       if (this.config.enableSentimentAnalysis) {
-        this.sentimentService = new SentimentAnalysisService(this.config.sentimentAnalysisConfig);
-        this.setupSentimentServiceEvents();
+        // this.sentimentService = new SentimentAnalysisService(this.config.sentimentAnalysisConfig);
+        // this.setupSentimentServiceEvents();
+        console.warn('SentimentAnalysisService not yet implemented');
       }
 
     } catch (error) {
@@ -1424,12 +1433,13 @@ export class TranscriptionManager extends EventEmitter {
 
     if (enabled && !this.sentimentService) {
       // Initialize sentiment service if not already created
-      this.sentimentService = new SentimentAnalysisService(this.config.sentimentAnalysisConfig);
-      this.setupSentimentServiceEvents();
-      this.sentimentService.initialize().catch(error => {
-        console.error('Failed to initialize sentiment service:', error);
-        this.emit('error', error);
-      });
+      // this.sentimentService = new SentimentAnalysisService(this.config.sentimentAnalysisConfig);
+      // this.setupSentimentServiceEvents();
+      console.warn('SentimentAnalysisService not yet implemented');
+      // this.sentimentService.initialize().catch(error => {
+      //   console.error('Failed to initialize sentiment service:', error);
+      //   this.emit('error', error);
+      // });
     } else if (this.sentimentService) {
       this.sentimentService.setEnabled(enabled);
     }

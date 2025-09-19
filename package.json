@@ -2,7 +2,7 @@
   "name": "oyemebien",
   "version": "0.1.0",
   "description": "Real-time audio enhancement and meeting assistant",
-  "main": "dist/main/main.js",
+  "main": "dist/main/main-with-audio.js",
   "author": "OyemeBien Team",
   "license": "MIT",
   "private": true,

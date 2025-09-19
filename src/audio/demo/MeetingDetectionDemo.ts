@@ -208,11 +208,23 @@ export class MeetingDetectionDemo {
 
       // Create speaker segment
       const speakerSegment: SpeakerSegment = {
+        segmentId: `speaker_${timestamp}`,
         speakerId: line.speaker.toLowerCase().replace(/\s+/g, '_'),
-        confidence: 0.9,
+        startTime: timestamp / 1000,
+        endTime: (timestamp + 2500) / 1000,
         timestamp,
         duration: 2500,
-        features: new Float32Array([Math.random(), Math.random(), Math.random()])
+        confidence: 0.9,
+        voiceFeatures: {
+          fundamentalFrequency: 100 + Math.random() * 200,
+          formants: [500, 1500, 2500, 3500],
+          spectralCentroid: 2000,
+          spectralRolloff: 4000,
+          zeroCrossingRate: 0.1,
+          mfcc: new Float32Array([Math.random(), Math.random(), Math.random()]),
+          energy: -20,
+          voicingProbability: 0.9
+        }
       };
 
       // Process both segments
@@ -272,11 +284,23 @@ export class MeetingDetectionDemo {
 
       // Speaker
       this.detector.processSpeakerSegment({
+        segmentId: `quick_speaker_${i}`,
         speakerId,
-        confidence: 0.85,
+        startTime: Date.now() / 1000,
+        endTime: (Date.now() + 1500) / 1000,
         timestamp: Date.now(),
         duration: 1500,
-        features: new Float32Array([0.1, 0.2, 0.3])
+        confidence: 0.85,
+        voiceFeatures: {
+          fundamentalFrequency: 100 + Math.random() * 200,
+          formants: [500, 1500, 2500, 3500],
+          spectralCentroid: 2000,
+          spectralRolloff: 4000,
+          zeroCrossingRate: 0.1,
+          mfcc: new Float32Array([0.1, 0.2, 0.3]),
+          energy: -20,
+          voicingProbability: 0.9
+        }
       });
 
       // Audio activity
@@ -315,11 +339,23 @@ export class MeetingDetectionDemo {
       // Rapid speaker processing
       if (i % 3 === 0) {
         this.detector.processSpeakerSegment({
+          segmentId: `perf_speaker_${i}`,
           speakerId: `speaker_${i % 4}`,
-          confidence: 0.8,
+          startTime: Date.now() / 1000,
+          endTime: (Date.now() + 1000) / 1000,
           timestamp: Date.now(),
           duration: 1000,
-          features: new Float32Array([0.1, 0.2, 0.3])
+          confidence: 0.8,
+          voiceFeatures: {
+            fundamentalFrequency: 100 + Math.random() * 200,
+            formants: [500, 1500, 2500, 3500],
+            spectralCentroid: 2000,
+            spectralRolloff: 4000,
+            zeroCrossingRate: 0.1,
+            mfcc: new Float32Array([0.1, 0.2, 0.3]),
+            energy: -20,
+            voicingProbability: 0.9
+          }
         });
       }
 
