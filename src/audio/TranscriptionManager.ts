@@ -19,6 +19,7 @@ import { SpeakerIdentificationService, SpeakerIdentificationConfig, SpeakerStats
 import { MeetingSessionDetector, MeetingSessionConfig, MeetingSession, MeetingDetectionStats } from './MeetingSessionDetector';
 import { ActionItemExtractor, ActionItemExtractionConfig, ActionItem, ActionItemStats, ActionItemExtractionResult } from './ActionItemExtractor';
 import { MeetingSummaryService, MeetingSummaryConfig, MeetingSummary, MeetingSummaryStats, SummaryGenerationOptions } from './MeetingSummaryService';
+import { SentimentAnalysisService, SentimentAnalysisConfig, SentimentSegment, SentimentAnalysisStats, SentimentTrend, ConversationMood } from './SentimentAnalysisService';
 
 export type TranscriptionMode = 'batch' | 'streaming' | 'hybrid';
 
@@ -30,10 +31,12 @@ export interface TranscriptionManagerConfig {
   meetingSessionConfig?: Partial<MeetingSessionConfig>;
   actionItemExtractionConfig?: Partial<ActionItemExtractionConfig>;
   meetingSummaryConfig?: Partial<MeetingSummaryConfig>;
+  sentimentAnalysisConfig?: Partial<SentimentAnalysisConfig>;
   enableSpeakerIdentification?: boolean;
   enableMeetingDetection?: boolean;
   enableActionItemExtraction?: boolean;
   enableMeetingSummary?: boolean;
+  enableSentimentAnalysis?: boolean;
   hybridConfig?: {
     useStreamingForRealtime: boolean;
     useBatchForAccuracy: boolean;
@@ -50,6 +53,7 @@ export interface UnifiedTranscriptionStats extends TranscriptionStats {
   meetingStats?: MeetingDetectionStats;
   actionItemStats?: ActionItemStats;
   summaryStats?: MeetingSummaryStats;
+  sentimentStats?: SentimentAnalysisStats;
   hybridStats?: {
     streamingSegments: number;
     batchSegments: number;
@@ -66,12 +70,16 @@ export class TranscriptionManager extends EventEmitter {
   private meetingDetector: MeetingSessionDetector | null = null;
   private actionItemExtractor: ActionItemExtractor | null = null;
   private summaryService: MeetingSummaryService | null = null;
+  private sentimentService: SentimentAnalysisService | null = null;
   private currentMode: TranscriptionMode;
   private isInitialized = false;
   private segments: TranscriptionSegment[] = [];
   private speakerSegments: SpeakerSegment[] = [];
   private actionItems: ActionItem[] = [];
   private summaries: MeetingSummary[] = [];
+  private sentimentSegments: SentimentSegment[] = [];
+  private sentimentTrends: SentimentTrend[] = [];
+  private conversationMoods: ConversationMood[] = [];
   private unifiedStats: UnifiedTranscriptionStats;
 
   constructor(config: TranscriptionManagerConfig) {
@@ -83,6 +91,7 @@ export class TranscriptionManager extends EventEmitter {
       enableMeetingDetection: false,
       enableActionItemExtraction: false,
       enableMeetingSummary: false,
+      enableSentimentAnalysis: false,
       hybridConfig: {
         useStreamingForRealtime: true,
         useBatchForAccuracy: true,
@@ -142,6 +151,11 @@ export class TranscriptionManager extends EventEmitter {
       if (this.config.enableMeetingSummary) {
         this.summaryService = new MeetingSummaryService(this.config.meetingSummaryConfig);
         this.setupSummaryServiceEvents();
+      }
+
+      if (this.config.enableSentimentAnalysis) {
+        this.sentimentService = new SentimentAnalysisService(this.config.sentimentAnalysisConfig);
+        this.setupSentimentServiceEvents();
       }
 
     } catch (error) {
@@ -397,6 +411,82 @@ export class TranscriptionManager extends EventEmitter {
   }
 
   /**
+   * Set up sentiment analysis service event handlers
+   */
+  private setupSentimentServiceEvents(): void {
+    if (!this.sentimentService) return;
+
+    this.sentimentService.on('sentiment-analyzed', (sentimentSegment) => {
+      this.sentimentSegments.push(sentimentSegment);
+
+      // Limit stored segments
+      if (this.sentimentSegments.length > 1000) {
+        this.sentimentSegments = this.sentimentSegments.slice(-500);
+      }
+
+      this.emit('sentiment-analyzed', sentimentSegment);
+    });
+
+    this.sentimentService.on('sentiment-trend-updated', (trend) => {
+      this.sentimentTrends.push(trend);
+
+      // Limit stored trends
+      if (this.sentimentTrends.length > 100) {
+        this.sentimentTrends = this.sentimentTrends.slice(-50);
+      }
+
+      this.emit('sentiment-trend-updated', trend);
+    });
+
+    this.sentimentService.on('conversation-mood-updated', (mood) => {
+      const existingIndex = this.conversationMoods.findIndex(m => m.sessionId === mood.sessionId);
+      if (existingIndex >= 0) {
+        this.conversationMoods[existingIndex] = mood;
+      } else {
+        this.conversationMoods.push(mood);
+      }
+
+      this.emit('conversation-mood-updated', mood);
+    });
+
+    this.sentimentService.on('key-moment-detected', (event) => {
+      this.emit('key-moment-detected', event);
+    });
+
+    this.sentimentService.on('stats-updated', (stats) => {
+      this.updateUnifiedStats('sentiment', stats);
+    });
+
+    this.sentimentService.on('config-updated', (config) => {
+      this.emit('sentiment-config-updated', config);
+    });
+
+    this.sentimentService.on('enabled-changed', (enabled) => {
+      this.emit('sentiment-enabled-changed', enabled);
+    });
+
+    this.sentimentService.on('sentiment-data-cleared', () => {
+      this.sentimentSegments = [];
+      this.sentimentTrends = [];
+      this.conversationMoods = [];
+      this.emit('sentiment-data-cleared');
+    });
+
+    this.sentimentService.on('error', (error) => {
+      this.emit('error', error);
+    });
+
+    this.sentimentService.on('shutdown', () => {
+      this.emit('sentiment-service-shutdown');
+    });
+
+    this.sentimentService.on('initialized', () => {
+      this.emit('sentiment-service-initialized');
+      this.checkInitializationComplete();
+    });
+  }
+
+  /**
    * Handle speaker segment
    */
   private handleSpeakerSegment(segment: SpeakerSegment): void {
@@ -465,6 +555,40 @@ export class TranscriptionManager extends EventEmitter {
     if (this.actionItemExtractor && this.config.enableActionItemExtraction) {
       this.actionItemExtractor.processTranscriptionSegment(segment);
     }
+
+    // Feed to sentiment analysis
+    if (this.sentimentService && this.config.enableSentimentAnalysis) {
+      // Get speaker ID if speaker identification is enabled
+      const speakerId = this.speakerService ? this.findSpeakerForSegment(segment) : undefined;
+
+      // Get session ID if meeting detection is enabled
+      const sessionId = this.meetingDetector ? this.meetingDetector.getCurrentSession()?.id : undefined;
+
+      this.sentimentService.processTranscriptionSegment(segment, speakerId, sessionId).catch(error => {
+        console.error('Error processing transcription segment for sentiment analysis:', error);
+      });
+    }
+  }
+
+  /**
+   * Find speaker ID for a transcription segment based on timing
+   */
+  private findSpeakerForSegment(segment: TranscriptionSegment): string | undefined {
+    if (!this.speakerService) return undefined;
+
+    // Find speaker segment that overlaps with transcription segment timing
+    const segmentStart = segment.start * 1000; // Convert to milliseconds
+    const segmentEnd = segment.end * 1000;
+
+    const overlappingSpeaker = this.speakerSegments.find(speaker => {
+      const speakerStart = speaker.timestamp;
+      const speakerEnd = speaker.timestamp + (speaker.duration || 1000); // Default 1 second if no duration
+
+      // Check for overlap
+      return (segmentStart < speakerEnd && segmentEnd > speakerStart);
+    });
+
+    return overlappingSpeaker?.speakerId;
   }
 
   /**
@@ -510,7 +634,7 @@ export class TranscriptionManager extends EventEmitter {
   /**
    * Update unified statistics
    */
-  private updateUnifiedStats(source: 'batch' | 'streaming' | 'speaker' | 'meeting' | 'actionItem' | 'summary', stats: TranscriptionStats | StreamingTranscriptionStats | SpeakerStats | MeetingDetectionStats | ActionItemStats | MeetingSummaryStats): void {
+  private updateUnifiedStats(source: 'batch' | 'streaming' | 'speaker' | 'meeting' | 'actionItem' | 'summary' | 'sentiment', stats: TranscriptionStats | StreamingTranscriptionStats | SpeakerStats | MeetingDetectionStats | ActionItemStats | MeetingSummaryStats | SentimentAnalysisStats): void {
     if (source === 'batch') {
       this.unifiedStats.batchStats = stats as TranscriptionStats;
     } else if (source === 'streaming') {
@@ -523,6 +647,8 @@ export class TranscriptionManager extends EventEmitter {
       this.unifiedStats.actionItemStats = stats as ActionItemStats;
     } else if (source === 'summary') {
       this.unifiedStats.summaryStats = stats as MeetingSummaryStats;
+    } else if (source === 'sentiment') {
+      this.unifiedStats.sentimentStats = stats as SentimentAnalysisStats;
     }
 
     // Update unified stats based on current mode
@@ -607,6 +733,10 @@ export class TranscriptionManager extends EventEmitter {
 
       if (this.speakerService) {
         promises.push(this.speakerService.initialize());
+      }
+
+      if (this.sentimentService) {
+        promises.push(this.sentimentService.initialize());
       }
 
       await Promise.all(promises);
@@ -1287,6 +1417,122 @@ export class TranscriptionManager extends EventEmitter {
   }
 
   /**
+   * Enable/disable sentiment analysis
+   */
+  setSentimentAnalysisEnabled(enabled: boolean): void {
+    this.config.enableSentimentAnalysis = enabled;
+
+    if (enabled && !this.sentimentService) {
+      // Initialize sentiment service if not already created
+      this.sentimentService = new SentimentAnalysisService(this.config.sentimentAnalysisConfig);
+      this.setupSentimentServiceEvents();
+      this.sentimentService.initialize().catch(error => {
+        console.error('Failed to initialize sentiment service:', error);
+        this.emit('error', error);
+      });
+    } else if (this.sentimentService) {
+      this.sentimentService.setEnabled(enabled);
+    }
+
+    console.log(`Sentiment analysis ${enabled ? 'enabled' : 'disabled'}`);
+  }
+
+  /**
+   * Check if sentiment analysis is enabled
+   */
+  isSentimentAnalysisEnabled(): boolean {
+    return this.config.enableSentimentAnalysis || false;
+  }
+
+  /**
+   * Get all sentiment segments
+   */
+  getAllSentimentSegments(): SentimentSegment[] {
+    return this.sentimentService ? this.sentimentService.getAllSentimentSegments() : [];
+  }
+
+  /**
+   * Get sentiment segments for a specific session
+   */
+  getSentimentSegmentsForSession(sessionId: string): SentimentSegment[] {
+    return this.sentimentService ? this.sentimentService.getSentimentSegmentsForSession(sessionId) : [];
+  }
+
+  /**
+   * Get sentiment segments for a specific speaker
+   */
+  getSentimentSegmentsForSpeaker(speakerId: string): SentimentSegment[] {
+    return this.sentimentService ? this.sentimentService.getSentimentSegmentsForSpeaker(speakerId) : [];
+  }
+
+  /**
+   * Get conversation mood for a session
+   */
+  getConversationMood(sessionId: string): ConversationMood | undefined {
+    return this.sentimentService ? this.sentimentService.getConversationMood(sessionId) : undefined;
+  }
+
+  /**
+   * Get all conversation moods
+   */
+  getAllConversationMoods(): ConversationMood[] {
+    return this.sentimentService ? this.sentimentService.getAllConversationMoods() : [];
+  }
+
+  /**
+   * Get recent sentiment trends
+   */
+  getRecentSentimentTrends(limit: number = 10): SentimentTrend[] {
+    return this.sentimentService ? this.sentimentService.getRecentTrends(limit) : [];
+  }
+
+  /**
+   * Get current emotional state summary
+   */
+  getCurrentEmotionalState(): {
+    overallSentiment: number;
+    dominantEmotion: keyof SentimentSegment['sentiment']['emotions'];
+    arousalLevel: number;
+    volatility: number;
+  } {
+    return this.sentimentService ? this.sentimentService.getCurrentEmotionalState() : {
+      overallSentiment: 0,
+      dominantEmotion: 'neutral',
+      arousalLevel: 0,
+      volatility: 0
+    };
+  }
+
+  /**
+   * Get sentiment analysis statistics
+   */
+  getSentimentAnalysisStats(): SentimentAnalysisStats | null {
+    return this.sentimentService ? this.sentimentService.getStats() : null;
+  }
+
+  /**
+   * Update sentiment analysis configuration
+   */
+  updateSentimentConfig(config: Partial<SentimentAnalysisConfig>): void {
+    if (this.sentimentService) {
+      this.sentimentService.updateConfig(config);
+    }
+    this.config.sentimentAnalysisConfig = { ...this.config.sentimentAnalysisConfig, ...config };
+  }
+
+  /**
+   * Clear all sentiment data
+   */
+  clearSentimentData(): void {
+    if (this.sentimentService) {
+      this.sentimentService.clearSentimentData();
+    }
+    this.sentimentSegments = [];
+    this.sentimentTrends = [];
+    this.conversationMoods = [];
+  }
+
+  /**
    * Shutdown the transcription manager
    */
   async shutdown(): Promise<void> {
@@ -1318,12 +1564,19 @@ export class TranscriptionManager extends EventEmitter {
       this.summaryService.shutdown();
     }
 
+    if (this.sentimentService) {
+      promises.push(this.sentimentService.shutdown());
+    }
+
     await Promise.all(promises);
 
     this.segments = [];
     this.speakerSegments = [];
     this.actionItems = [];
     this.summaries = [];
+    this.sentimentSegments = [];
+    this.sentimentTrends = [];
+    this.conversationMoods = [];
     this.isInitialized = false;
     this.unifiedStats.modelLoaded = false;
 

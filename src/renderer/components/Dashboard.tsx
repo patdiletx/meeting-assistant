@@ -10,8 +10,11 @@ import AudioVisualizer from './AudioVisualizer';
 import TranscriptionDisplay from './TranscriptionDisplay';
 import StreamingTranscriptionDisplay from './StreamingTranscriptionDisplay';
 import StreamingTranscriptionSettings from './StreamingTranscriptionSettings';
+import SentimentAnalysisDisplay from './SentimentAnalysisDisplay';
+import SentimentAnalysisSettings from './SentimentAnalysisSettings';
 import { AudioProblem, ProblemDetectionResult, TranscriptionSegment, TranscriptionStats, TranscriptionConfig } from '../../audio/types';
 import { TranscriptionMode, StreamingTranscriptionStats } from '../../audio/StreamingTranscriptionService';
+import { SentimentSegment, SentimentAnalysisStats, SentimentAnalysisConfig, SentimentTrend, ConversationMood } from '../../audio/SentimentAnalysisService';
 
 interface DashboardProps {
   // Status
@@ -40,6 +43,14 @@ interface DashboardProps {
   transcriptionMode: TranscriptionMode;
   useStreamingTranscription: boolean;
 
+  // Sentiment analysis data (MEET-004)
+  sentimentSegments: SentimentSegment[];
+  sentimentStats: SentimentAnalysisStats | null;
+  sentimentConfig: SentimentAnalysisConfig | null;
+  sentimentTrends: SentimentTrend[];
+  conversationMoods: ConversationMood[];
+  useSentimentAnalysis: boolean;
+
   // Control handlers
   onCreateDevice: () => Promise<void>;
   onStartStreaming: () => Promise<void>;
@@ -55,6 +66,11 @@ interface DashboardProps {
   onSwitchTranscriptionMode?: (mode: TranscriptionMode) => void;
   onSetLowLatencyMode?: (enabled: boolean) => void;
   onToggleStreamingTranscription?: (enabled: boolean) => void;
+
+  // Sentiment analysis handlers (MEET-004)
+  onToggleSentimentAnalysis?: (enabled: boolean) => void;
+  onUpdateSentimentConfig?: (config: Partial<SentimentAnalysisConfig>) => void;
+  onClearSentimentData?: () => void;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
@@ -74,6 +90,12 @@ const Dashboard: React.FC<DashboardProps> = ({
   streamingTranscriptionStats,
   transcriptionMode,
   useStreamingTranscription,
+  sentimentSegments,
+  sentimentStats,
+  sentimentConfig,
+  sentimentTrends,
+  conversationMoods,
+  useSentimentAnalysis,
   onCreateDevice,
   onStartStreaming,
   onStopStreaming,
@@ -85,7 +107,10 @@ const Dashboard: React.FC<DashboardProps> = ({
   onClearTranscripts,
   onSwitchTranscriptionMode,
   onSetLowLatencyMode,
-  onToggleStreamingTranscription
+  onToggleStreamingTranscription,
+  onToggleSentimentAnalysis,
+  onUpdateSentimentConfig,
+  onClearSentimentData
 }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<AudioProblem>>(new Set());
@@ -405,6 +430,21 @@ const Dashboard: React.FC<DashboardProps> = ({
               onClearTranscripts={onClearTranscripts}
             />
           )}
+        </div>
+
+        {/* Sentiment Analysis Section */}
+        <div className="space-y-6">
+          <SentimentAnalysisDisplay
+            segments={sentimentSegments}
+            stats={sentimentStats}
+            config={sentimentConfig}
+            trends={sentimentTrends}
+            conversationMoods={conversationMoods}
+            isActive={useSentimentAnalysis && isStreaming}
+            onToggleSentimentAnalysis={onToggleSentimentAnalysis}
+            onUpdateConfig={onUpdateSentimentConfig}
+            onClearSentimentData={onClearSentimentData}
+          />
         </div>
       </div>
 
